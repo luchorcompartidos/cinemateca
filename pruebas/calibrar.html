@@ -58,7 +58,7 @@ marco.onload = async () => {
             const t0 = Date.now(); ev(`palabras = [palabraDe(${JSON.stringify(t)})]`); await ev("ampliar()");
             const p = ev("palabras")[0], l = ev("relacionados").filter(c => porque(c, p) !== null), de = m => l.filter(c => !!c.mas === m);
             const ver = m => de(m).map(c => `${c.x.o || c.x.n} [${niveles[c.nivel]}: ${porque(c, p) || p.txt}]`).join("; ");
-            di(`   «${p.txt}»: ${de(false).length} de ${r.length} y suma ${de(true).length} (${((Date.now() - t0) / 1000).toFixed(1)} s)\n      ${ver(false)}\n    + ${ver(true)}`);
+            di(`   «${p.txt}»: ${de(false).length} de ${r.length} y suma ${de(true).length} (${((Date.now() - t0) / 1000).toFixed(1)} s)${corto ? "" : "\n      " + ver(false)}\n    + ${ver(true)}`);
           }
           ev("palabras = []");
         }

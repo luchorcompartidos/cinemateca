@@ -10,9 +10,10 @@ const POCO=M(7001,"Obra poco vista",1999,{v:3,g:[35]}),CORTO=M(7002,"Corto del a
 const OBRAS=Array.from({length:60},(_,i)=>M(8000+i,"Obra "+(i+1),1950+i,{v:600-i,g:[28]})),OTRAS=Array.from({length:20},(_,i)=>M(8100+i,"Otra "+(i+1),2000+i,{g:[28]}));
 // Solo se llega a PENAL buscando la palabra: los rellenos tienen más votos y ocupan los 20 lugares de la búsqueda por tema
 const PENAL=M(7010,"Penal de Albuquerque",2005,{v:40}),RELLENO=Array.from({length:20},(_,i)=>M(8200+i,"Relleno "+(i+1),2000,{v:800}));
-const S={1398:"Un jefe que ya estuvo en la cárcel arma un plan y va a terapia."};
-const todos=[BB,BCS,PLU,MAL,OZ,SOP,CAM,SIC,DRV,MAT,MAT2,TALK,POCO,CORTO,CORTO2,LARGA,AJENA,VACIA,IGUAL,FUTURA,...OBRAS,...OTRAS,PENAL,...RELLENO];
-const KW={1396:[[1,"drug cartel"],[2,"new mexico"],[3,"anti hero"],[9,"aftercreditsstinger"]],60059:[[4,"lawyer"],[1,"drug cartel"],[2,"new mexico"]],559969:[[2,"new mexico"],[9,"aftercreditsstinger"]],273481:[[1,"drug cartel"],[2,"new mexico"],[10,"prison escape"]],7010:[[10,"prison escape"],[2,"new mexico"],[3,"anti hero"]],69740:[[5,"money laundering"],[1,"drug cartel"],[3,"anti hero"]],1398:[[6,"mafia"],[3,"anti hero"]],7002:[[263548,"short film"]],7007:[[263548,"short film"]]};
+const S={7003:"",7001:"",1398:"Un jefe que ya estuvo en la cárcel arma un plan y va a terapia."};
+const UNTEMA=M(7011,"Motín en Santa Fe",2001,{v:30}),AJENO=M(7012,"Fuga en otra parte",1994,{v:5000});
+const todos=[BB,BCS,PLU,MAL,OZ,SOP,CAM,SIC,DRV,MAT,MAT2,TALK,POCO,CORTO,CORTO2,LARGA,AJENA,VACIA,IGUAL,FUTURA,...OBRAS,...OTRAS,PENAL,UNTEMA,AJENO,...RELLENO];
+const KW={1396:[[1,"drug cartel"],[2,"new mexico"],[3,"anti hero"],[9,"aftercreditsstinger"]],60059:[[4,"lawyer"],[1,"drug cartel"],[2,"new mexico"]],559969:[[2,"new mexico"],[9,"aftercreditsstinger"]],273481:[[1,"drug cartel"],[2,"new mexico"],[10,"prison escape"]],7010:[[10,"prison escape"],[2,"new mexico"],[3,"anti hero"]],7011:[[10,"prison escape"],[2,"new mexico"]],7012:[[10,"prison escape"]],69740:[[5,"money laundering"],[1,"drug cartel"],[3,"anti hero"]],1398:[[6,"mafia"],[3,"anti hero"]],7002:[[263548,"short film"]],7007:[[263548,"short film"]]};
 RELLENO.forEach(x=>{KW[x.id]=[[2,"new mexico"]];});
 const W={1396:["Netflix"],60059:["Netflix"],225171:["Apple TV+"],69740:["Netflix"],1398:["HBO Max"]};
 const G=[67,"Vince Gilligan"],GO=[68,"Peter Gould"],CR=[17419,"Bryan Cranston"],PA=[84497,"Aaron Paul"],OD=[59410,"Bob Odenkirk"],SE=[1215572,"Rhea Seehorn"];
@@ -39,7 +40,7 @@ function tmdb(url,h){
     const d=D[x.id]||{},k=(KW[x.id]||[]).map(([id,name])=>({id,name})),{genre_ids,...b}=sinTipo(x);
     const c={cast:(d.cast||[]).map(([id,name])=>({id,name})),crew:d.crew||[]};
     const rec={1396:[BCS,OZ,SOP],60059:[BB,OZ],603:[MAT2,...OTRAS]}[x.id]||[];
-    return[200,{...b,overview:S[x.id]||"Sinopsis de prueba <b>x</b>.",genres:genre_ids.map(id=>({id,name:"Género "+id})),keywords:m[1]==="tv"?{results:k}:{keywords:k},created_by:d.created_by||[],belongs_to_collection:d.belongs_to_collection||null,
+    return[200,{...b,overview:S[x.id]??"Sinopsis de prueba <b>x</b>.",genres:genre_ids.map(id=>({id,name:"Género "+id})),keywords:m[1]==="tv"?{results:k}:{keywords:k},created_by:d.created_by||[],belongs_to_collection:d.belongs_to_collection||null,
       credits:m[1]==="movie"?c:undefined,aggregate_credits:m[1]==="tv"?c:undefined,recommendations:{results:rec},similar:{results:[]},"watch/providers":{results:{AR:{flatrate:(W[x.id]||[]).map(provider_name=>({provider_name}))},US:{flatrate:[{provider_name:"Hulu"}]}}}}];
   }
   return[404,{}];

@@ -1574,7 +1574,7 @@ let favoritos = leer("cinemateca_favoritos", []);
 if(!Array.isArray(favoritos)) favoritos = [];
 let eje = [], relacionados = [], turno = 0;
 const dPlat = new Set(), dTipo = new Set();
-let palabras = [], frecuentes = [], ampliar = null, buscandoMas = 0;
+let palabras = [], frecuentes = [], ampliar = null, buscandoMas = 0, conSinDatos = false;
 let soloNuevos = false, sinCortos = leer("cinemateca_sin_cortos", false) === true;
 
 const claveT = x => x.t + "." + x.id;
@@ -1745,7 +1745,7 @@ const esCorto = x => x.t === "m" && (x.d ? x.d <= 40 : (x.k || []).some(k => /^(
    y las demás coincidencias (saga, temas, elenco, recomendación de TMDB) lo suben hasta «Muy alto». */
 const ALTO = 31, MUY_ALTO = 46, AUTOR = 22, AUTOR_PLENO = 39, PISO_AUTOR = 34;
 const LUGARES = {autor: 32, otros: 32, tema: 16}, POR_AUTOR = 20;   // cuántos títulos se comparan a fondo de cada grupo, y cuántos de cada autor
-const LUGARES_PALABRA = {nuevos: 36, sobrantes: 24};   // cuántos más al elegir palabras: los que TMDB etiqueta con ellas y los que no habían entrado
+const LUGARES_PALABRA = {nuevos: 36, sobrantes: 36};   // cuántos más al elegir palabras: los que TMDB etiqueta con ellas y los que no habían entrado
 const GENEROS_FUERA = new Set([10767, 10763, 10764]);   // entrevistas, noticias y realities
 const TEMAS_FUERA = /stinger|^(based on|sequel|prequel|remake|miniseries|spin off|woman director|duringcredits|aftercredits|black and white|live action)/i;
 // Palabras de tono que TMDB le pone a cualquier título: no dicen de qué trata
@@ -2055,7 +2055,7 @@ function personasDe(s){
 
 async function buscarRelacionados(){
   const mio = ++turno, vigente = () => mio === turno;
-  relacionados = []; frecuentes = []; ampliar = null; buscandoMas = 0; dPlat.clear(); dTipo.clear(); soloNuevos = false; pintarRelacionados();
+  relacionados = []; frecuentes = []; ampliar = null; buscandoMas = 0; conSinDatos = false; dPlat.clear(); dTipo.clear(); soloNuevos = false; pintarRelacionados();
   if(!eje.length) return;
   avisar("Buscando relacionados… (puede tardar unos segundos)");
   try{
@@ -2132,7 +2132,7 @@ async function buscarRelacionados(){
     };
     const orden = (a, b) => b.pts - a.pts || b.x.v - a.x.v, comparados = new Set();
     // Pide temas y plataformas, vuelve a puntuar y deja los que de verdad se relacionan
-    const comparar = async elegidos => {
+    const comparar = async (elegidos, conPalabra = false) => {
       elegidos.forEach(c => comparados.add(claveT(c.x)));
       const det = await tmdb(elegidos.map(c => "k." + claveT(c.x)));
       if(!vigente()) return [];
@@ -2148,8 +2148,10 @@ async function buscarRelacionados(){
         const texto = ` ${normalizeKey(motivoMio(c.mia) + " " + c.mia.tags.join(" "))} `;
         c.v.forEach((v, i) => { v.propio = [semillas[i].n, semillas[i].o].some(n => n && texto.includes(` ${normalizeKey(n)} `)); });
       });
-      // Un único tema suelto no alcanza para relacionar, salvo que el título ya esté en la planilla
-      const soloUnTema = c => c.v.every(v => !v.gente.size && !v.saga && !v.af && !v.propio && v.temas.length < 2);
+      /* Un único tema suelto no alcanza para relacionar, salvo que el título ya esté en la planilla. Si se buscó una palabra,
+         esa es la segunda coincidencia, siempre que el tema en común con el eje sea otro. */
+      const otroTema = v => conPalabra && v.temas.some(t => !palabras.some(p => p.temas.has(t)));
+      const soloUnTema = c => c.v.every(v => !v.gente.size && !v.saga && !v.af && !v.propio && v.temas.length < 2 && !otroTema(v));
       return elegidos.map(puntuar).filter(c => c.pts >= 10 && (c.mia || !soloUnTema(c))).map(c => {
         c.nivel = c.pts >= MUY_ALTO ? 3 : c.pts >= ALTO ? 2 : c.pts >= 17 ? 1 : 0;
         c.motivos = c.v.map((v, i) => ({con: semillas[i].n, txt: motivo(v)})).filter(m => m.txt);
@@ -2184,7 +2186,7 @@ async function buscarRelacionados(){
         if(!vigente()) return;
         const con = new Set(listas.flatMap(l => l || []).filter(x => !comparados.has(claveT(x)) && tomar(x, 0)).map(x => cand.get(claveT(x))));
         const lote = new Set([...[...con].map(puntuar).sort(orden).slice(0, LUGARES_PALABRA.nuevos), ...sobrantes.splice(0, LUGARES_PALABRA.sobrantes)]);
-        const mas = await comparar([...lote].filter(c => !comparados.has(claveT(c.x))));
+        const mas = await comparar([...lote].filter(c => !comparados.has(claveT(c.x))), true);
         if(!vigente()) return;
         mas.forEach(c => { c.mas = true; });
         relacionados = [...relacionados, ...mas].sort(orden);
@@ -2232,6 +2234,8 @@ function temasFrecuentes(l){   // los que más se repiten, sin los que tienen to
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([t]) => [t, cuantos(t, l)]).filter(x => x[1] > 1 && x[1] < l.length)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es")).slice(0, 12);
 }
+// Sin temas ni sinopsis en TMDB no se puede saber si un título coincide: se avisa en vez de descartarlo callado
+const sinDatos = r => !(r.x.k || []).length && !r.x.s && !r.mas && !palabras.some(p => coincide(r, p));
 const elegida = t => palabras.some(p => p.n === palabraDe(t).n);
 function cambiarPalabras(l){
   palabras = l; pintarRelacionados();   // lo ya encontrado se acota al instante
@@ -2284,7 +2288,8 @@ function pintarRelacionados(){
   c.innerHTML = ""; el("dFiltros").hidden = !hay; el("dOrdenFila").hidden = !hay;
   if(!hay) return;
   const alternar = (s, v) => () => { s.has(v) ? s.delete(v) : s.add(v); pintarRelacionados(); };
-  const universo = relacionados.filter(r => palabras.length ? palabras.some(p => coincide(r, p)) : !r.mas);
+  const dudosos = palabras.length ? relacionados.filter(sinDatos) : [];
+  const universo = relacionados.filter(r => palabras.length ? palabras.some(p => coincide(r, p)) || (conSinDatos && dudosos.includes(r)) : !r.mas);
   const cuenta = {}; universo.forEach(r => (r.x.w || []).forEach(w => { cuenta[w] = (cuenta[w] || 0) + 1; }));
   dPlat.forEach(w => { cuenta[w] = cuenta[w] || 0; });   // una plataforma elegida se tiene que poder quitar
   const plats = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a] || a.localeCompare(b, "es"));
@@ -2295,6 +2300,7 @@ function pintarRelacionados(){
   [["m", "Películas"], ["t", "Series"]].forEach(([k, n]) => ft.appendChild(chip(n, dTipo.has(k), alternar(dTipo, k))));
   const cortos = universo.filter(x => x.x.corto).length;
   if(cortos) ft.appendChild(chip(`Ocultar cortos (${cortos})`, sinCortos, () => { sinCortos = !sinCortos; guardar("cinemateca_sin_cortos", sinCortos); pintarRelacionados(); }));
+  if(dudosos.length) ft.appendChild(chip(`Sumar los que no tienen datos (${dudosos.length})`, conSinDatos, () => { conSinDatos = !conSinDatos; pintarRelacionados(); }));
   ft.appendChild(chip("Ocultar lo que ya está en mi planilla", soloNuevos, () => { soloNuevos = !soloNuevos; pintarRelacionados(); }));
 
   const o = el("dOrden").value;
@@ -2304,7 +2310,8 @@ function pintarRelacionados(){
   if(cmp) v = [...v].sort(cmp);
   else if(palabras.length > 1){ const n = r => palabras.filter(p => coincide(r, p)).length; v = [...v].sort((a, b) => b.nivel - a.nivel || n(b) - n(a) || b.pts - a.pts); }   // en cada nivel, primero los que coinciden con más palabras
   const total = universo.length, que = palabras.length ? ` que ${total === 1 ? "coincide" : "coinciden"} con ${palabras.length > 1 ? "tus palabras" : `«${palabras[0].txt}»`}` : "";
-  avisar((v.length === total ? "" : `${v.length} de `) + `${total} ${total === 1 ? "título relacionado" : "títulos relacionados"}${que}${buscandoMas ? ". Buscando más…" : ""}`);
+  const nd = dudosos.length, aparte = !nd || buscandoMas ? "" : conSinDatos ? ` (${nd} sin datos para saberlo)` : `. ${nd === 1 ? "Otro no tiene" : `Otros ${nd} no tienen`} temas ni sinopsis en TMDB para saberlo`;
+  avisar((v.length === total ? "" : `${v.length} de `) + `${total} ${total === 1 ? "título relacionado" : "títulos relacionados"}${que}${buscandoMas ? ". Buscando más…" : aparte}`);
   el("dPalVer").hidden = !palabras.length || !v.length;   // en el celular los resultados quedan más abajo: acá se ve cuántos hay
   el("dPalVer").textContent = `Ver ${v.length === 1 ? "el título" : `los ${v.length} títulos`} ↓`;
   if(!v.length) c.innerHTML = `<div class="empty">${total || !palabras.length ? "Ningún título cumple esos filtros. Quitá alguno para ver más." : buscandoMas ? "Ninguno de los que ya encontré coincide. Busco otros…" : "Ningún título relacionado coincide. Probá con otra palabra o con uno de los temas frecuentes."}</div>`;
