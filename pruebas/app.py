@@ -49,6 +49,7 @@ try:
         o=['medio','medio-alto','alto','muy alto']; n=[o.index(x.lower()) for x in g.locator('#dRes .d-nivel').all_inner_texts()]; ver(n==sorted(n,reverse=True),'ordena por nivel')
         ver(nivel('Corto del autor')=='alto' and 'corto' in carta('Corto del autor').split('\n') and 'película' not in carta('Corto del autor'),'corto: conserva el nivel y lleva etiqueta')
         ver(g.locator('#dRes .d-corto').count()==2 and 'corto' in carta('Corto sin etiqueta').split('\n') and 'película' in carta('Larga etiquetada'),'corto por duración o, si falta, por palabra clave')
+        ver('vince gilligan (dirección de 4 capítulos)' in carta('Serie ajena') and 'vince gilligan (creación); género en común: género 18' in carta('Pluribus'),'el motivo explica el nivel: capítulos y géneros')
         ver(nivel('Serie ajena')=='medio-alto','unos pocos capítulos de una serie ajena: no llega a Alto por eso')
         t=g.locator('#dRes .card').count(); g.locator('#dTipo .chip',has_text='Ocultar cortos (2)').click(); ver(g.locator('#dRes .card').count()==t-2 and 'Corto del autor' not in g.inner_text('#dRes'),'oculta los cortos')
         g.screenshot(path=f'/tmp/d{w}.png',full_page=True)

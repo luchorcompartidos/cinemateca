@@ -14,7 +14,7 @@
 | URL publicada | https://luchorcompartidos.github.io/cinemateca/ |
 | Tipo | Web HTML (un solo archivo, `index.html`) |
 | Estado | Prototipo (a confirmar por el usuario) |
-| Última versión (Release) | v0.0.4 — 2026-12-27 |
+| Última versión (Release) | v0.0.5 — 2026-12-27 |
 | Se conecta con | TMDB (con un Apps Script propio que guarda la clave) y Google Sheets (planilla publicada como CSV, solo lectura) |
 | Dispositivos viejos (Android 5/6) | No aplica (sin APK) |
 | Guías del repo home que aplican | ESTANDAR-VERSIONES.md |
@@ -25,7 +25,7 @@
 - En curso: niveles calibrados con la planilla y probados con datos reales; falta la prueba del usuario.
 
 ## 3. Pendientes (en orden: el primero es la próxima tarea)
-1. Prueba del usuario (v0.0.4): usar Descubrir con sus favoritos en el celular y anotar relacionados que sobran, que faltan o con un nivel que no convence — listo cuando: los niveles le resultan razonables con 5 títulos distintos.
+1. Prueba del usuario (v0.0.5): usar Descubrir con sus favoritos en el celular y anotar relacionados que sobran, que faltan o con un nivel que no convence — listo cuando: los niveles le resultan razonables con 5 títulos distintos.
 2. Apps Script: el usuario pega `apps-script/Codigo.gs` e implementa una versión nueva (README, «Actualizar el script»). Hasta entonces solo se reconocen los cortos que TMDB tiene etiquetados — listo cuando: con Mulholland Drive (2001), «Ocultar cortos» cuenta más de 10.
 3. Si algo no convence: `ALTO`, `MUY_ALTO`, `AUTOR`, `AUTOR_PLENO`, `PISO_AUTOR` y `LUGARES`; temas ignorados en `TEMAS_VAGOS`, traducciones en `TEMAS_ES`. Comparar antes y después con `pruebas/calibrar.html`.
 4. Sumar la fila de Cinemateca a la pestaña «Accesos» de Mi Panel.

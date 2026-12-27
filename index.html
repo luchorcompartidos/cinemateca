@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="v0.0.4">
+<meta name="app-version" content="v0.0.5">
 <title>Cinemateca — Buscador</title>
 <style>
   :root{
@@ -1706,9 +1706,18 @@ async function relacionadosDe(m){   // botón de la ficha de la planilla
 /* ---- Cálculo del vínculo: todo con reglas, sin IA ---- */
 const AUTORIA = {Director: "dirección", "Co-Director": "dirección", "Special Guest Director": "dirección", Creator: "creación", Screenplay: "guion", Writer: "guion", Teleplay: "guion", "Co-Writer": "guion",
   Novel: "libro original", Book: "libro original", "Short Story": "relato original", "Comic Book": "historieta original", "Graphic Novel": "historieta original", "Theatre Play": "obra original", Story: "historia", "Original Story": "historia"};
-const ROLES = ["dirección", "creación", "guion"];   // si alguien tuvo varios roles, cuál se muestra
+const ROLES = ["creación", "dirección", "guion"];   // si alguien tuvo varios roles, cuál se muestra
 // Autoría plena: creó la serie, o escribió y dirigió la película
 const autoriaPlena = (t, roles) => t === "t" ? roles.has("creación") : roles.has("dirección") && roles.has("guion");
+// El motivo tiene que explicar el nivel: una serie ajena dice cuántos capítulos hizo
+const rolTxt = (t, roles) => {
+  if(autoriaPlena(t, roles)) return t === "t" ? "creación" : "dirección y guion";
+  const rol = ROLES.find(r => roles.has(r)) || [...roles.keys()][0], ep = roles.get(rol);
+  return t === "t" && ep && ROLES.includes(rol) ? `${rol} de ${ep} capítulos` : rol;
+};
+// TMDB deja en inglés los géneros propios de las series
+const GENEROS_ES = {"sci-fi & fantasy": "ciencia ficción y fantasía", "action & adventure": "acción y aventura", "war & politics": "guerra y política", "kids": "infantil", "soap": "telenovela"};
+const generoEs = n => GENEROS_ES[n.toLowerCase()] || n;
 // Corto: hasta 40 minutos. Si el Apps Script es anterior y no manda la duración, queda la palabra clave de TMDB, que no la tienen todos
 const esCorto = x => x.t === "m" && (x.d ? x.d <= 40 : (x.k || []).some(k => /^(animated |live action )?short( film)?$/i.test(k[1])));
 /* Niveles, calibrados con la planilla (pruebas/calibrar.html). Compartir autor ya es «Alto»: con solo eso se llega a PISO_AUTOR,
@@ -1961,15 +1970,16 @@ async function buscarRelacionados(){
         const obras = new Map();   // TMDB repite el título por cada rol: se juntan
         h.crew.forEach(x => {
           if(!AUTORIA[x.r] || !x.a || +x.a > hoy || (x.t === "t" && x.r !== "Creator" && x.ep < 3)) return;
-          if(!obras.has(claveT(x))) obras.set(claveT(x), {x, roles: new Set(), ep: 0});
-          const o = obras.get(claveT(x)); o.roles.add(AUTORIA[x.r]); o.ep = Math.max(o.ep, x.ep);
+          if(!obras.has(claveT(x))) obras.set(claveT(x), {x, roles: new Map()});   // rol → capítulos
+          const {roles} = obras.get(claveT(x)), rol = AUTORIA[x.r];
+          roles.set(rol, Math.max(roles.get(rol) || 0, x.ep));
         });
-        obras.forEach(({x, roles, ep}) => {
+        obras.forEach(({x, roles}) => {
           const mismo = p.peso >= 2, plena = mismo && p.plena && autoriaPlena(x.t, roles);   // mismo: también es autor del título elegido
           // Los votos dicen cuánta gente la vio, no cuánto se relaciona: a una obra del mismo autor solo se le pide la ficha completa
           if(mismo ? !x.f : x.v < 10) return;
-          sumar(x, plena && x.t === "m" ? "dirección y guion" : ROLES.find(r => roles.has(r)) || [...roles][0], plena ? AUTOR_PLENO : mismo ? AUTOR : 8, mismo,
-            mismo && (x.t === "m" || roles.has("creación") || ep >= 6));   // haber hecho unos pocos capítulos no convierte la serie en obra suya
+          sumar(x, rolTxt(x.t, roles), plena ? AUTOR_PLENO : mismo ? AUTOR : 8, mismo,
+            mismo && (x.t === "m" || roles.has("creación") || Math.max(...roles.values()) >= 6));   // haber hecho unos pocos capítulos no convierte la serie en obra suya
         });
         h.cast.forEach(x => {
           if(/\b(self|himself|herself|uncredited|archive)\b/i.test(x.r) || (x.t === "t" && x.ep < 3) || x.v < 20) return;
@@ -1981,9 +1991,10 @@ async function buscarRelacionados(){
     const puntuar = c => {
       c.v.forEach((v, i) => {
         const g = [...v.gente.values()].sort((a, b) => b.peso - a.peso);
-        const comunes = (c.x.g || []).filter(k => semillas[i].g.includes(k)).length;
+        const comunes = (c.x.g || []).map(k => semillas[i].g.indexOf(k)).filter(n => n >= 0);
+        v.generos = comunes.map(n => generoEs(semillas[i].gn[n] || "").toLowerCase()).filter(Boolean);
         v.vinculo = Math.min(50, g.reduce((s, p, n) => s + p.peso / (n ? 1.5 : 1), 0)) + (v.saga ? 45 : 0) + v.af + Math.min(24, v.temas.length * 6) + (v.propio ? 12 : 0);
-        v.pts = v.vinculo ? v.vinculo + Math.min(8, comunes * 3) : 0;
+        v.pts = v.vinculo ? v.vinculo + Math.min(8, comunes.length * 3) : 0;
       });
       const p = c.v.map(v => v.pts).sort((a, b) => b - a);
       c.ejes = c.v.filter(v => v.vinculo >= 6).length;
@@ -2044,6 +2055,8 @@ function motivo(v){
   if(v.propio) p.push("vos lo vinculaste en tu planilla");
   if(v.af >= 10) p.push("TMDB lo recomienda a partir de ese título");
   else if(v.af && !p.length) p.push("TMDB lo considera parecido");
+  // Si solo comparten personas, los géneros explican por qué uno queda más arriba que otro
+  if(g.length && p.length === 1 && v.generos.length) p.push((v.generos.length > 1 ? "géneros en común: " : "género en común: ") + lista(v.generos));
   return p.join("; ");
 }
 
@@ -2093,7 +2106,7 @@ function abrirRelacionado(r){
   const mio = r.mia ? motivoMio(r.mia) : "";
   el("fichaContent").innerHTML = `<button class="close-btn" id="fichaClose" aria-label="Cerrar">✕</button>
     <h2>${escapeHtml(x.n)}</h2><div class="ficha-sub">${[x.a, x.corto ? "Corto" : tipoTxt(x), "vínculo " + NIVELES[r.nivel][0].toLowerCase()].filter(Boolean).map(escapeHtml).join(" · ")}</div>
-    ${motivosHtml(r)}<dl style="margin-top:16px">${campo("Tu motivo (planilla)", mio)}${campo("Sinopsis", x.s)}${campo("Título original", x.o !== x.n ? x.o : "")}${campo("Género", (x.gn || []).join(", "))}
+    ${motivosHtml(r)}<dl style="margin-top:16px">${campo("Tu motivo (planilla)", mio)}${campo("Sinopsis", x.s)}${campo("Título original", x.o !== x.n ? x.o : "")}${campo("Género", (x.gn || []).map(generoEs).join(", "))}
     ${campo("Incluida en", (x.w || []).join(", ") || "Sin datos para Argentina")}${campo("Alquiler o compra", (x.wa || []).join(", "))}${campo("Puntaje TMDB", x.v ? x.p.toFixed(1).replace(".", ",") + " (" + x.v.toLocaleString("es-AR") + " votos)" : "")}</dl>
     <div class="d-acciones"><button class="toggle-more" id="dSumar" type="button">Sumar a la búsqueda</button><button class="toggle-more" id="dSolo" type="button">Buscar solo con este</button>
     <a class="toggle-more" href="https://www.themoviedb.org/${x.t === "t" ? "tv" : "movie"}/${x.id}" target="_blank" rel="noopener">Ver en TMDB ↗</a></div>`;
