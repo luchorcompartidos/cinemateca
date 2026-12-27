@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="v0.0.7">
+<meta name="app-version" content="v0.0.8">
 <title>Cinemateca — Buscador</title>
 <style>
   :root{
@@ -640,6 +640,11 @@
   .d-sug small,.d-sug p{font-family:var(--mono);font-size:0.72rem;color:var(--ink-dim);}
   .d-sug p{margin:0;padding:10px 12px;}
   .d-sug small{display:block;}
+  .d-sug-fila{display:flex;align-items:center;border-bottom:1px solid var(--line);}
+  .d-sug-fila:last-child{border-bottom:0;}
+  .d-sug .d-sug-fila button{border-bottom:0;}
+  .d-sug .d-sug-fila .d-fav{display:block;width:48px;min-height:48px;padding:0;color:var(--gold);font-size:1.4rem;text-align:center;}
+  .d-eje-item{display:inline-flex;align-items:center;max-width:100%;}
   #dPalFrecFila{margin-top:14px;}
   #dStatus{scroll-margin-top:70px;}
   .d-poster{width:52px;height:78px;flex-shrink:0;border-radius:2px;object-fit:cover;background:var(--panel-2);}
@@ -701,14 +706,14 @@
         <div id="dFavs"></div>
       </div>
       <div class="section-block" id="dAcotar" hidden>
-        <div class="section-header"><strong>Acotar por palabras o temas</strong> (opcional):</div>
+        <div class="section-header"><strong>Acotar por palabras, temas o año</strong> (opcional):</div>
         <div class="tags-panel">
           <div class="label-row">
-            <div class="label">Alcanza con que coincida una</div>
+            <div class="label">Al menos una palabra, y además el año</div>
             <button class="clear-btn" id="dPalLimpiar" type="button" hidden>Limpiar selección</button>
           </div>
           <div class="tag-search-wrap">
-            <input type="text" class="tag-search-input" id="dPalInput" maxlength="120" placeholder="Drogas, armas, prisión…" autocomplete="off" enterkeyhint="done" aria-label="Agregar una palabra o tema">
+            <input type="text" class="tag-search-input" id="dPalInput" maxlength="120" placeholder="Prisión, 1990-1999…" autocomplete="off" enterkeyhint="done" aria-label="Agregar una palabra, un tema o un año de estreno">
             <button class="tag-search-clear" id="dPalBorrar" type="button" aria-label="Borrar lo escrito" hidden>✕</button>
           </div>
           <div class="tag-suggestions" id="dPalSug"></div>
@@ -1576,7 +1581,7 @@ let favoritos = leer("cinemateca_favoritos", []);
 if(!Array.isArray(favoritos)) favoritos = [];
 let eje = [], relacionados = [], turno = 0;
 const dPlat = new Set(), dTipo = new Set();
-let palabras = [], frecuentes = [], ampliar = null, buscandoMas = 0, conSinDatos = false;
+let palabras = [], anios = [], frecuentes = [], ampliar = null, buscandoMas = 0, conSinDatos = false;
 let soloNuevos = false, sinCortos = leer("cinemateca_sin_cortos", false) === true;
 
 const claveT = x => x.t + "." + x.id;
@@ -1663,7 +1668,8 @@ function pintarEje(){
   const c = el("dEje"); c.innerHTML = "";
   eje.forEach(x => {
     const b = chip(`${x.n}${x.a ? " (" + x.a + ")" : ""} ✕`, true, () => ponerEje(eje.filter(y => y !== x)));
-    b.setAttribute("aria-label", "Quitar " + x.n); c.appendChild(b);
+    b.setAttribute("aria-label", "Quitar " + x.n);
+    const s = document.createElement("span"); s.className = "d-eje-item"; s.append(b, botonFav(x)); c.appendChild(s);
   });
   const f = el("dFavs"); f.innerHTML = "";
   if(favoritos.length){
@@ -1696,7 +1702,7 @@ async function sugerir(){
       const b = document.createElement("button"); b.type = "button";
       b.innerHTML = `${poster(x, 92)}<span>${escapeHtml(x.n)}<small>${[x.a, tipoTxt(x), x.o !== x.n ? x.o : ""].filter(Boolean).map(escapeHtml).join(" · ")}</small></span>`;
       b.onclick = () => { c.innerHTML = ""; el("dInput").value = ""; sumarAlEje(x); };
-      c.appendChild(b);
+      const fila = document.createElement("div"); fila.className = "d-sug-fila"; fila.append(b, botonFav(x)); c.appendChild(fila);
     });
   }catch(e){ if(mio === turnoSug) c.innerHTML = `<p>${escapeHtml(e.message)}</p>`; }
 }
@@ -2041,6 +2047,46 @@ function porque(c, p){
   }
   return ya.get(p.n);
 }
+/* ---- Año de estreno: se escribe junto con las palabras y se cumple además de ellas. Entre períodos alcanza con uno ---- */
+const SIN_TOPE = 9999;
+const periodo = (de, a) => {
+  if(de > a) [de, a] = [a, de];
+  return {n: `@${de}-${a}`, de, a, txt: de === a ? String(de) : !de ? "hasta " + a : a === SIN_TOPE ? "desde " + de : `${de}–${a}`};
+};
+const decada = d => { const x = +d < 100 ? +d + (+d < 20 ? 2000 : 1900) : +d; return periodo(x, x + 9); };
+const PERIODOS = (Y => [
+  [`\\bentre\\s+(?:el\\s+)?${Y}\\s+y\\s+(?:el\\s+)?${Y}\\b`, (x, y) => periodo(+x, +y)],
+  [`(?:\\b(?:desde|del?)\\s+(?:el\\s+)?)?\\b${Y}\\s*(?:[-–—/]|\\bal?\\b|\\bhasta\\b(?:\\s+el\\b)?)\\s*${Y}\\b`, (x, y) => periodo(+x, +y)],
+  [`\\b${Y}\\s*[-–—/]\\s*(\\d\\d)\\b`, (x, y) => periodo(+x, +(x.slice(0, 2) + y))],
+  [`\\b(?:despu[eé]s\\s+del?|posterior(?:es)?\\s+al?)\\s+${Y}\\b`, x => periodo(+x + 1, SIN_TOPE)],
+  [`\\b(?:antes\\s+del?|anterior(?:es)?\\s+al?)\\s+${Y}\\b`, x => periodo(0, x - 1)],
+  [`\\b(?:desde|a\\s+partir\\s+del?)\\s+(?:el\\s+)?${Y}\\b`, x => periodo(+x, SIN_TOPE)],
+  [`\\b${Y}\\s*(?:en\\s+adelante\\b|\\+)`, x => periodo(+x, SIN_TOPE)],
+  [`\\bhasta\\s+(?:el\\s+)?${Y}\\b`, x => periodo(0, +x)],
+  ["\\b(?:la\\s+)?d[eé]cada\\s+(?:del?\\s+)?(?:los\\s+)?(?:a[ñn]os\\s+)?'?((?:19|20)?\\d0)\\b", decada],
+  ["\\blos\\s+'?([2-9]0)\\b", decada],
+  ["\\b((?:19|20)?\\d0)'?s\\b", decada],
+  [`(\\ba[ñn]os\\s+)?(?:\\b(?:del?|en|el)\\s+)?(?:\\ba[ñn]o\\s+)?\\b${Y}\\b`, (tema, x) => tema ? null : periodo(+x, +x)],   // «años 2000» es un tema: la época en que transcurre
+].map(([t, f]) => [new RegExp(t, "gi"), f]))("(18[7-9]\\d|19\\d\\d|20\\d\\d)");
+function leerAnios(texto){   // separa los años de las demás palabras
+  const l = [], tope = new Date().getFullYear() + 5;
+  let resto = texto;
+  PERIODOS.forEach(([re, f]) => { resto = resto.replace(re, (todo, ...g) => {
+    const p = f(...g);
+    if(!p || p.de > tope) return todo;   // «2049» no es un año de estreno: queda como palabra
+    l.push(p); return " ";
+  }); });
+  if(l.length) resto = resto.replace(/\s+/g, " ").trim().replace(/^(?:(?:del?|en|y|o)(?:\s+|$))+/i, "").replace(/(?:\s+(?:del?|en|y|o))+$/i, "");
+  return {anios: l, resto};
+}
+function sumarPeriodo(l, x){
+  if(l.some(y => y.n === x.n)) return l;
+  // «desde 1990» y «hasta 1999» puestos por separado son un solo período
+  const par = l.find(y => (x.a === SIN_TOPE && !y.de && y.a >= x.de) || (!x.de && y.a === SIN_TOPE && y.de <= x.a));
+  return par ? [...l.filter(y => y !== par), periodo(Math.max(x.de, par.de), Math.min(x.a, par.a))] : [...l, x];
+}
+const enPeriodo = (x, p) => +x.a >= p.de && +x.a <= p.a && !!x.a;
+const enAnios = x => !anios.length || anios.some(p => enPeriodo(x, p));
 const lista = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
 
 function personasDe(s){
@@ -2178,6 +2224,13 @@ async function buscarRelacionados(){
        con el eje igual que los demás, y sin palabras no se muestran. */
     const sobrantes = todos.filter(c => c.pts > 0 && !comparados.has(claveT(c.x))).sort(orden), hechas = new Set();
     const sumarDe = async p => {
+      if(p.de !== undefined){   // un período: los de esos años que no habían entrado en la comparación
+        const mas = await comparar(todos.filter(c => enPeriodo(c.x, p) && !comparados.has(claveT(c.x))).sort(orden).slice(0, LUGARES_PALABRA.nuevos + LUGARES_PALABRA.sobrantes), true);
+        if(!vigente()) return;
+        mas.forEach(c => { c.mas = true; });
+        relacionados = [...relacionados, ...mas].sort(orden);
+        return;
+      }
       const ids = idsDe(p), listas = ids ? await tmdb(["t.m." + ids, "t.t." + ids]) : [];
       if(!vigente()) return;
       const con = listas.flatMap(l => l || []).filter(x => !comparados.has(claveT(x)) && tomar(x, 0)).map(x => puntuar(cand.get(claveT(x)))).sort(orden);
@@ -2188,12 +2241,12 @@ async function buscarRelacionados(){
       relacionados = [...relacionados, ...mas].sort(orden);
     };
     ampliar = async () => {   // de a una palabra, para no saturar el script: escribirlas juntas o por separado da lo mismo
-      const nuevas = palabras.filter(p => !hechas.has(p.n));
+      const nuevas = [...anios, ...palabras].filter(p => !hechas.has(p.n));
       if(!nuevas.length) return;
       nuevas.forEach(p => hechas.add(p.n));
       buscandoMas++; pintarRelacionados();
       for(const p of nuevas){
-        if(palabras.includes(p)) try{ await sumarDe(p); }catch(e){ hechas.delete(p.n); }   // sin conexión queda lo ya encontrado, y se reintenta con el próximo cambio
+        if(palabras.includes(p) || anios.includes(p)) try{ await sumarDe(p); }catch(e){ hechas.delete(p.n); }   // sin conexión queda lo ya encontrado, y se reintenta con el próximo cambio
         else hechas.delete(p.n);
         if(!vigente()) return;
         if(p === nuevas[nuevas.length - 1]) buscandoMas--;
@@ -2237,7 +2290,7 @@ const coincide = (r, p) => porque(r, p) !== null;
 /* Los que se sumaron al buscar una palabra tienen que relacionarse con el título por algo más que esa palabra. Alcanza con un
    tema, porque la palabra es la segunda coincidencia. Se decide por palabra: agregar otra nunca quita resultados. */
 const vale = (r, p) => coincide(r, p) && (!r.mas || r.firme || (porque(r, p) !== "por el género" && r.v.some(v => v.temas.some(t => !p.temas.has(t)))));
-const acotados = () => relacionados.filter(r => palabras.length ? palabras.some(p => vale(r, p)) : !r.mas);
+const acotados = () => relacionados.filter(r => enAnios(r.x) && (palabras.length ? palabras.some(p => vale(r, p)) : !r.mas || (anios.length > 0 && r.firme)));
 const cuantos = (t, l) => { const p = palabraDe(t); return l.filter(r => coincide(r, p)).length; };
 function temasFrecuentes(l){   // los que más se repiten, sin los que tienen todos: esos no acotan nada
   const n = new Map();
@@ -2246,26 +2299,30 @@ function temasFrecuentes(l){   // los que más se repiten, sin los que tienen to
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es")).slice(0, 12);
 }
 // Sin temas ni sinopsis en TMDB no se puede saber si un título coincide: se avisa en vez de descartarlo callado
-const sinDatos = r => !(r.x.k || []).length && !r.x.s && !r.mas && !palabras.some(p => coincide(r, p));
+const sinDatos = r => enAnios(r.x) && !(r.x.k || []).length && !r.x.s && !r.mas && !palabras.some(p => coincide(r, p));
 const elegida = t => palabras.some(p => p.n === palabraDe(t).n);
-function cambiarPalabras(l){
-  palabras = l; pintarRelacionados();   // lo ya encontrado se acota al instante
+function cambiarPalabras(l, a = anios){
+  palabras = l; anios = a; pintarRelacionados();   // lo ya encontrado se acota al instante
   if(ampliar) ampliar();
 }
 const alternarPalabra = t => cambiarPalabras(elegida(t) ? palabras.filter(p => p.n !== palabraDe(t).n) : [...palabras, palabraDe(t)]);
 function agregarPalabras(texto){
-  const partes = texto.split(/[,;]/).map(t => t.trim()).flatMap(t => {   // «drogas armas» son dos palabras; «guerra civil», una
+  let periodos = anios;
+  const partes = texto.split(/[,;]/).map(t => { const {anios: l, resto} = leerAnios(t); l.forEach(p => { periodos = sumarPeriodo(periodos, p); }); return resto.trim(); }).flatMap(t => {   // «drogas armas» son dos palabras; «guerra civil», una
     const w = t.split(/\s+/);
     return w.length > 1 && !palabraDe(t).temas.size && w.every(x => palabraDe(x).temas.size) ? w : [t];
   }).filter(t => normalizeKey(t).length > 2 && !elegida(t));
-  if(partes.length) cambiarPalabras([...palabras, ...new Set(partes.map(palabraDe))]);
+  if(partes.length || periodos !== anios) cambiarPalabras([...palabras, ...new Set(partes.map(palabraDe))], periodos);
 }
+const alternarPeriodo = p => cambiarPalabras(palabras, anios.some(y => y.n === p.n) ? anios.filter(y => y.n !== p.n) : sumarPeriodo(anios, p));
+const rotulo = t => /^años \d/.test(t) ? "ambientada en los " + t : t;   // para no confundir la época de la historia con el estreno
 function pintarPalabras(){
   el("dAcotar").hidden = !eje.length; el("dPalVer").hidden = true;
-  el("dPalLimpiar").hidden = !palabras.length;
+  el("dPalLimpiar").hidden = !palabras.length && !anios.length;
   const s = el("dPalSel"), f = el("dPalFrec"); s.innerHTML = f.innerHTML = "";
-  palabras.forEach(p => { const b = chip(p.txt + " ✕", true, () => alternarPalabra(p.txt)); b.setAttribute("aria-label", "Quitar " + p.txt); s.appendChild(b); });
-  frecuentes.forEach(([t, n]) => f.appendChild(chip(`${t} (${n})`, elegida(t), () => alternarPalabra(t))));
+  anios.forEach(p => { const b = chip(`estreno ${p.txt} ✕`, true, () => alternarPeriodo(p)); b.setAttribute("aria-label", "Quitar estreno " + p.txt); s.appendChild(b); });
+  palabras.forEach(p => { const b = chip(rotulo(p.txt) + " ✕", true, () => alternarPalabra(p.txt)); b.setAttribute("aria-label", "Quitar " + p.txt); s.appendChild(b); });
+  frecuentes.forEach(([t, n]) => f.appendChild(chip(`${rotulo(t)} (${n})`, elegida(t), () => alternarPalabra(t))));
   el("dPalFrecFila").hidden = !frecuentes.length;
 }
 function sugerirPalabras(){
@@ -2276,8 +2333,11 @@ function sugerirPalabras(){
   const porNombre = NOMBRES.filter(x => empieza(x.t)).sort((a, b) => b.n.startsWith(n) - a.n.startsWith(n) || a.n.length - b.n.length).map(x => x.t);
   const porSinonimo = NOMBRES.filter(x => !porNombre.includes(x.t)).map(x => x.otras.find(empieza)).filter(Boolean);
   const l = [...porNombre, ...porSinonimo].slice(0, 10);
-  if(n.length > 2 && !l.some(t => normalizeKey(t) === n)) l.push(v);   // también vale una palabra que no está entre los temas
-  l.forEach(t => c.appendChild(chip(base.length ? `${palabraDe(t).txt} (${cuantos(t, base)})` : palabraDe(t).txt, elegida(t), () => { limpiarEntrada(); alternarPalabra(t); })));
+  const leido = leerAnios(v), solo = leido.anios.length === 1 && !leido.resto ? leido.anios[0] : null, dec = v.match(/^(?:a[ñn]os\s+)?((?:19|20)\d)0?$/i) || v.match(/^a[ñn]os\s+(\d)0$/i);
+  const pers = solo ? [solo, ...(solo.de === solo.a ? [periodo(solo.de - solo.de % 10, solo.de - solo.de % 10 + 9), periodo(solo.de, SIN_TOPE), periodo(0, solo.de)] : [])] : dec ? [decada(dec[1] + "0")] : [];
+  pers.forEach(p => c.appendChild(chip(`estreno ${p.txt}` + (base.length ? ` (${base.filter(r => enPeriodo(r.x, p)).length})` : ""), anios.some(y => y.n === p.n), () => { limpiarEntrada(); alternarPeriodo(p); })));
+  if(n.length > 2 && !leido.anios.length && !/^\d+$/.test(n) && !l.some(t => normalizeKey(t) === n)) l.push(v);   // también vale una palabra que no está entre los temas
+  l.forEach(t => c.appendChild(chip(rotulo(palabraDe(t).txt) + (base.length ? ` (${cuantos(t, base)})` : ""), elegida(t), () => { limpiarEntrada(); alternarPalabra(t); })));
 }
 function limpiarEntrada(){ el("dPalInput").value = ""; sugerirPalabras(); }
 el("dPalInput").addEventListener("input", () => {
@@ -2290,7 +2350,7 @@ el("dPalInput").addEventListener("keydown", e => {
   else if(e.key === "Escape") limpiarEntrada();
 });
 el("dPalBorrar").onclick = () => { limpiarEntrada(); el("dPalInput").focus(); };
-el("dPalLimpiar").onclick = () => cambiarPalabras([]);
+el("dPalLimpiar").onclick = () => cambiarPalabras([], []);
 el("dPalVer").onclick = () => el("dStatus").scrollIntoView();
 
 function pintarRelacionados(){
@@ -2320,12 +2380,12 @@ function pintarRelacionados(){
   let v = universo.filter(r => (!dPlat.size || (r.x.w || []).some(w => dPlat.has(w))) && (!dTipo.size || dTipo.has(r.x.t)) && !(soloNuevos && r.mia) && !(sinCortos && r.x.corto));
   if(cmp) v = [...v].sort(cmp);
   else if(palabras.length > 1){ const n = r => palabras.filter(p => coincide(r, p)).length; v = [...v].sort((a, b) => b.nivel - a.nivel || n(b) - n(a) || b.pts - a.pts); }   // en cada nivel, primero los que coinciden con más palabras
-  const total = universo.length, que = palabras.length ? ` que ${total === 1 ? "coincide" : "coinciden"} con ${palabras.length > 1 ? "tus palabras" : `«${palabras[0].txt}»`}` : "";
+  const total = universo.length, que = palabras.length ? ` que ${total === 1 ? "coincide" : "coinciden"} con ${palabras.length > 1 ? "tus palabras" : `«${palabras[0].txt}»`}` : "", cuando = anios.length ? ` (estreno ${anios.map(p => p.txt).join(" o ")})` : "";
   const nd = dudosos.length, aparte = !nd || buscandoMas ? "" : conSinDatos ? ` (${nd} sin datos para saberlo)` : `. ${nd === 1 ? "Otro no tiene" : `Otros ${nd} no tienen`} temas ni sinopsis en TMDB para saberlo`;
-  avisar((v.length === total ? "" : `${v.length} de `) + `${total} ${total === 1 ? "título relacionado" : "títulos relacionados"}${que}${buscandoMas ? ". Buscando más…" : aparte}`);
-  el("dPalVer").hidden = !palabras.length || !v.length;   // en el celular los resultados quedan más abajo: acá se ve cuántos hay
+  avisar((v.length === total ? "" : `${v.length} de `) + `${total} ${total === 1 ? "título relacionado" : "títulos relacionados"}${que}${cuando}${buscandoMas ? ". Buscando más…" : aparte}`);
+  el("dPalVer").hidden = !(palabras.length || anios.length) || !v.length;   // en el celular los resultados quedan más abajo: acá se ve cuántos hay
   el("dPalVer").textContent = `Ver ${v.length === 1 ? "el título" : `los ${v.length} títulos`} ↓`;
-  if(!v.length) c.innerHTML = `<div class="empty">${total || !palabras.length ? "Ningún título cumple esos filtros. Quitá alguno para ver más." : buscandoMas ? "Ninguno de los que ya encontré coincide. Busco otros…" : "Ningún título relacionado coincide. Probá con otra palabra o con uno de los temas frecuentes."}</div>`;
+  if(!v.length) c.innerHTML = `<div class="empty">${total || !(palabras.length || anios.length) ? "Ningún título cumple esos filtros. Quitá alguno para ver más." : buscandoMas ? "Ninguno de los que ya encontré coincide. Busco otros…" : "Ningún título relacionado coincide. Probá con otra palabra, con uno de los temas frecuentes" + (anios.length ? " o con más años" : "") + "."}</div>`;
   v.forEach(r => {
     const x = r.x, card = document.createElement("div"), [nv, color] = NIVELES[r.nivel];
     card.className = "card"; card.tabIndex = 0; card.setAttribute("role", "button"); card.setAttribute("aria-label", "Ver ficha de " + x.n);

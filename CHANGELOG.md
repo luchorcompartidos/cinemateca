@@ -2,6 +2,7 @@
 
 > Una línea por versión, lo más nuevo arriba. El detalle de cada versión está en las Releases de GitHub.
 
+- v0.0.8 2026-12-27 — «Descubrir» también se acota por año de estreno, en el mismo cuadro de las palabras (1999, 1990-1999, los 90, desde 2010, antes de 1980), y busca más títulos de esos años. La estrella de favorito está desde el inicio: en la lista al escribir y junto al título elegido.
 - v0.0.7 2026-12-27 — Con varias palabras a la vez ya no se pierden títulos: escribirlas juntas da lo mismo que agregarlas de a una (Breaking Bad con drogas, armas y prisión pasó de 33 a 57).
 - v0.0.6 2026-12-27 — «Descubrir» se puede acotar por palabras o temas (drogas, armas, prisión…): quedan los relacionados que coinciden con al menos una, cada uno dice por cuál, y se buscan más títulos con esas palabras. Sugiere temas al escribir y ofrece los más frecuentes en los resultados.
 - v0.0.5 2026-12-27 — El motivo explica mejor el nivel: dice «creación» en las series propias, cuántos capítulos hizo en las ajenas y qué géneros comparten cuando solo coinciden personas. Géneros de series en castellano.
