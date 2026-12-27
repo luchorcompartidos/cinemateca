@@ -70,6 +70,12 @@ try:
         g.fill('#dPalInput','armas'); g.press('#dPalInput','Enter'); fin(); ver(g.locator('#dRes .card').count()==0 and 'Ningún título relacionado coincide' in g.inner_text('#dRes'),'«arma un plan» no cuenta como armas, y avisa si no queda nada'); g.click('#dPalLimpiar')
         g.fill('#dPalInput','cartel narco prisión'); g.press('#dPalInput','Enter'); fin(); g.click('#dPalLimpiar'); g.fill('#dPalInput','mafia prisión'); g.press('#dPalInput','Enter'); fin(); ver(g.locator('#dPalSel .chip').count()==2,'dos temas separados por espacio son dos palabras'); g.click('#dPalLimpiar')
         g.locator('#dPalFrec .chip',has_text='cartel narco (').click(); fin(); n1=g.locator('#dRes .card').count(); ver(0<n1<len(antes) and 'active' in g.locator('#dPalFrec .chip',has_text='cartel narco (').get_attribute('class'),'elegir un tema frecuente'); g.locator('#dPalFrec .chip',has_text='cartel narco (').click(); ver(tits()==antes,'y quitarlo')
+        # Las palabras quedan al cambiar de título, y juntas dan lo mismo que por separado
+        def con(x): g.fill('#dPalInput',x+','); fin(); r=set(tits()); g.click('#dPalLimpiar'); return r
+        def otra_vez():
+            g.locator('#dEje .chip').first.click(); g.fill('#dInput','breaking'); g.wait_for_selector('#dSug button'); g.locator('#dSug button').first.click(); g.wait_for_selector('#dRes .card'); fin()
+        r1,r2=con('prisión'),con('nuevo méxico'); otra_vez(); g.fill('#dPalInput','prisión, nuevo méxico,'); fin(); ver(set(tits())==r1|r2 and 'Motín en Santa Fe' in r1,'juntas dan la suma de cada una')
+        otra_vez(); ver(g.locator('#dPalSel .chip').count()==2 and set(tits())==r1|r2,'las palabras siguen al volver a buscar'); g.click('#dPalLimpiar'); ver(tits()==antes,'sin palabras, la lista de siempre')
         t=g.locator('#dRes .card').count(); g.locator('#dTipo .chip',has_text='Ocultar cortos (2)').click(); ver(g.locator('#dRes .card').count()==t-2 and 'Corto del autor' not in g.inner_text('#dRes'),'oculta los cortos')
         g.screenshot(path=f'/tmp/d{w}.png',full_page=True)
         g.locator('#dRes .d-fav').first.click(); ver('Better Call Saul' in g.inner_text('#dFavs'),'favorito')
