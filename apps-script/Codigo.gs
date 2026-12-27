@@ -16,6 +16,7 @@ const PAIS = "AR";
 const MAX_CONSULTAS = 24;   // por pedido
 const TANDA = 12;           // consultas simultáneas a TMDB
 const CACHE_SEG = 21600;    // 6 horas
+const CACHE_VER = "2:";     // cambiar cuando cambian los datos que se guardan
 
 const TIPO = {m: "movie", t: "tv"};
 const numero = s => /^\d{1,9}$/.test(s);
@@ -25,7 +26,7 @@ const RUTAS = {
   // d.m.123       detalle completo de un título del eje
   d: p => TIPO[p[0]] && numero(p[1]) ? [TIPO[p[0]] + "/" + p[1],
         {append_to_response: (p[0] === "t" ? "aggregate_credits" : "credits") + ",keywords,recommendations,similar"}] : null,
-  // k.t.1396      datos de un título relacionado: temas y dónde verlo
+  // k.t.1396      datos de un título relacionado: temas, duración y dónde verlo
   k: p => TIPO[p[0]] && numero(p[1]) ? [TIPO[p[0]] + "/" + p[1], {append_to_response: "keywords,watch/providers"}] : null,
   // p.17419       todo lo que hizo una persona
   p: p => numero(p[0]) ? ["person/" + p[0] + "/combined_credits", {}] : null,
@@ -57,8 +58,8 @@ function doGet(e){
 
 function resolver(ops, clave){
   const cache = CacheService.getScriptCache();
-  const guardado = cache.getAll(ops.map(o => "1:" + o));
-  const res = ops.map(o => guardado["1:" + o] ? JSON.parse(guardado["1:" + o]) : null);
+  const guardado = cache.getAll(ops.map(o => CACHE_VER + o));
+  const res = ops.map(o => guardado[CACHE_VER + o] ? JSON.parse(guardado[CACHE_VER + o]) : null);
   let faltan = [];
   ops.forEach((o, i) => {
     if(res[i]) return;
@@ -77,7 +78,7 @@ function resolver(ops, clave){
         const dato = recortar(x.tipo, JSON.parse(r.getContentText()));
         res[x.i] = dato;
         const txt = JSON.stringify(dato);
-        if(txt.length < 45000) try{ cache.put("1:" + ops[x.i], txt, CACHE_SEG); }catch(_){}
+        if(txt.length < 45000) try{ cache.put(CACHE_VER + ops[x.i], txt, CACHE_SEG); }catch(_){}
       });
     }
     faltan = otraVez;
@@ -116,6 +117,7 @@ function recortar(op, x){
   const tipo = x.first_air_date !== undefined || x.name ? "tv" : "movie";
   const s = Object.assign(titulo(x, tipo), {s: x.overview || "", gn: (x.genres || []).map(g => g.name), k: temas(x)});
   if(op === "k"){
+    s.d = x.runtime || 0;   // duración en minutos (películas), para reconocer los cortos
     const w = ((x["watch/providers"] || {}).results || {})[PAIS] || {};
     const nombres = l => (l || []).map(y => y.provider_name);
     s.w = Array.from(new Set(nombres(w.flatrate).concat(nombres(w.free), nombres(w.ads))));

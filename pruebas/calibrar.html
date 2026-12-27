@@ -9,6 +9,7 @@
 </head>
 <body>
 <!-- Compara los niveles que calcula la app con los de la planilla, con datos reales de TMDB. No cambia nada.
+     Sin nada en la dirección   compara los vínculos por autoría de la planilla (tarda uno o dos minutos)
      ?filas=texto               filas cuyo motivo contiene ese texto (acepta expresiones regulares)
      ?pares=Origen (año)>Destino,Destino;Origen>Destino
                                 busca cada origen y compara el nivel de cada destino con el de la planilla
@@ -20,7 +21,11 @@
      Letras: r recomendación de TMDB, s saga, t temas, g géneros en común, v votos -->
 <pre id="s">Cargando…</pre>
 <script>
-const Q = new URLSearchParams(location.search), sal = [], di = t => { sal.push(t); document.getElementById("s").textContent = sal.join("\n"); };
+// Vínculos por autoría de la planilla: título elegido > títulos que la planilla le relaciona
+const AUTORIA = "Breaking Bad (2008)>Better Call Saul,El Camino: A Breaking Bad Movie,Pluribus,Battle Creek,The X-Files=Alto;Pulp Fiction (1994)>Kill Bill: Vol. 1,Kill Bill: Vol. 2,Death Proof,Inglourious Basterds,Django Unchained,The Hateful Eight,Once Upon a Time... in Hollywood,Reservoir Dogs,Jackie Brown,Sin City;Twin Peaks (1990)>Twin Peaks (2017)=Muy alto,Mulholland Drive,Inland Empire,What Did Jack Do?,Twin Peaks: Fire Walk with Me;The Irishman (2019)>Goodfellas,Casino,Vinyl,Ripley;Zodiac (2007)>Panic Room,The Killer;The Killer (2023)>The Girl with the Dragon Tattoo;Sicario (2015)>Wind River,Sicario: Day of the Soldado;The Departed (2006)>Shutter Island,Body of Lies;Prisoners (2013)>Enemy;Hereditary (2018)>Beau Is Afraid;The Invisible Man (2020)>Insidious,Saw;Sharp Objects (2018)>Gone Girl,Widows;Devs (2020)>Annihilation;Dark (2017)>1899;No Country for Old Men (2007)>The Counselor;Peaky Blinders (2013)>Eastern Promises;The Others (2001)>La Fortuna;The Mist (2007)>The Walking Dead,Gerald's Game,1408,It,1922,Chapelwaite,Creepshow,Castle Rock;The Handmaid's Tale (2017)>Alias Grace;True Detective (2014)>The Guilty";
+const Q = new URLSearchParams(location.search);
+if(!Q.has("filas") && !Q.has("pares")){ Q.set("pares", AUTORIA); Q.set("resumen", ""); }
+const sal = [], di = t => { sal.push(t); document.getElementById("s").textContent = sal.join("\n"); };
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const marco = document.createElement("iframe"); marco.src = Q.get("app") || "../index.html"; marco.hidden = !Q.has("ver"); document.body.append(marco);
 marco.onload = async () => {

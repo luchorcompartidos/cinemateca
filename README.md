@@ -4,7 +4,7 @@ Buscador de películas y series: descubre títulos relacionados con tus favorito
 
 App: https://luchorcompartidos.github.io/cinemateca/
 
-- **Descubrir** (por defecto): elegís uno o varios títulos y busca relacionados en TMDB, con el nivel y el motivo del vínculo.
+- **Descubrir** (por defecto): elegís uno o varios títulos y busca relacionados en TMDB, con el nivel y el motivo del vínculo. El nivel sale de lo que comparten (autoría, saga, temas, elenco), no de la popularidad.
 - **Mi planilla**: el catálogo propio, desde una planilla de Google publicada como CSV.
 
 La versión anterior, solo con planilla, sigue en `luchorcompartidos/NuevaPagina`.
@@ -17,6 +17,8 @@ La clave queda en tu cuenta de Google y nunca llega al navegador.
 2. **Configuración del proyecto ⚙️ → Propiedades del script → Agregar propiedad**: `CLAVE_TMDB`, con tu clave como valor.
 3. **Implementar → Nueva implementación → ⚙️ → Aplicación web**, con *Ejecutar como: Yo* y *Quién tiene acceso: Cualquier usuario*. Autorizá y copiá la URL que termina en `/exec`.
 4. En la app, **Descubrir** → pegá la URL → **Probar y guardar**.
+
+**Actualizar el script** (cuando cambia `Codigo.gs`): abrí el proyecto, reemplazá todo por el [`Codigo.gs`](apps-script/Codigo.gs) nuevo y guardá. Después, **Implementar → Gestionar implementaciones → ✏️ → Versión: Nueva versión → Implementar**. Así la dirección sigue siendo la misma.
 
 ## Créditos
 
