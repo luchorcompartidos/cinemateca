@@ -1709,12 +1709,12 @@ const AUTORIA = {Director: "dirección", "Co-Director": "dirección", "Special G
 const ROLES = ["dirección", "creación", "guion"];   // si alguien tuvo varios roles, cuál se muestra
 // Autoría plena: creó la serie, o escribió y dirigió la película
 const autoriaPlena = (t, roles) => t === "t" ? roles.has("creación") : roles.has("dirección") && roles.has("guion");
-const CORTO = 263548;   // palabra clave «short film» de TMDB, que no tiene un género para los cortos
-const esCorto = x => x.t === "m" && (x.k || []).some(k => k[0] === CORTO || /^(animated |live action )?short( film)?$/i.test(k[1]));
+// Corto: hasta 40 minutos. Si el Apps Script es anterior y no manda la duración, queda la palabra clave de TMDB, que no la tienen todos
+const esCorto = x => x.t === "m" && (x.d ? x.d <= 40 : (x.k || []).some(k => /^(animated |live action )?short( film)?$/i.test(k[1])));
 /* Niveles, calibrados con la planilla (pruebas/calibrar.html). Compartir autor ya es «Alto»: con solo eso se llega a PISO_AUTOR,
    y las demás coincidencias (saga, temas, elenco, recomendación de TMDB) lo suben hasta «Muy alto». */
 const ALTO = 31, MUY_ALTO = 46, AUTOR = 22, AUTOR_PLENO = 39, PISO_AUTOR = 34;
-const LUGARES = 48, LUGARES_AUTOR = 32, POR_AUTOR = 20;   // cuántos títulos se comparan a fondo, cuántos de los mismos autores y cuántos de cada uno
+const LUGARES = {autor: 32, otros: 24, tema: 16}, POR_AUTOR = 20;   // cuántos títulos se comparan a fondo de cada grupo, y cuántos de cada autor
 const GENEROS_FUERA = new Set([10767, 10763, 10764]);   // entrevistas, noticias y realities
 const TEMAS_FUERA = /stinger|^(based on|sequel|prequel|remake|miniseries|spin off|woman director|duringcredits|aftercredits|black and white|live action)/i;
 // Palabras de tono que TMDB le pone a cualquier título: no dicen de qué trata
@@ -1755,14 +1755,15 @@ cine experimental=abstract|art house|arthouse|avant garde|avant-garde|experiment
 clubes nocturnos=bar|night club|nightclub|nightlife|pub|strip club|stripper; cocaína=cocaine; codicia=capitalism|consumerism|greed|materialism
 Colombia=bogotá, colombia|cali cartel|colombia|medellin cartel|medellin, colombia|medellín cartel|pablo escobar; colonialismo=british empire|colonialism|colonization|conquistador|imperialism; coma=coma
 comedia negra=black comedy|black humor|dark comedy|dark humor; comedia romántica=rom-com|romantic comedy|romcom; comediantes=comedian|sketch comedy|stand up comedy|stand-up comedian|stand-up comedy
-competencias=championship|competition|contest|tournament; conflictos laborales=factory worker|labor strike|labor union|strike; confusión de identidad=body swap|identity swap|mistaken identity
-conspiración=conspiracy|conspiracy theory|conspiracy thriller; contrabando=smuggler|smuggling; control mental=brainwashing|hypnosis|mind control; Corea del Sur=korea|north korea|seoul, south korea|south korea
-corporaciones=corporate conspiracy|corporate corruption|corporate greed|corporation|evil corporation|megacorporation; corrupción=corruption; corrupción policial=corrupt cop|corrupt police|dirty cop|police corruption
-cowboys=american west|cowboy|frontier|gunfight|modern-day western|old west|outlaws|ranch|rancher|spaghetti western|wild west; criaturas=creature; crimen organizado=organized crime; crimen pasional=crime of passion
-crisis de identidad=identity crisis; crisis de la mediana edad=mid-life crisis|middle age|midlife crisis; crisis de pareja=break-up|marital problem|marriage crisis; crímenes reales=true crime; crímenes rituales=ritual murder
-crítica social=allegory|critique of capitalism|metaphor|social commentary|social criticism|social drama|social issues|symbolism; cuentos de hadas=fairy|fairy tale|magical world; culpa=guilt|guilty conscience|remorse
-cárcel=inmate|jail|maximum security prison|penitentiary|prison|prison guard|prison life|prisoner|women's prison; cíborgs=cyborg|humanoid|humanoid robot; danza=ballerina|ballet|choreographer|dance|dancer|dancing; delincuencia=crime
-delincuentes=criminal; delirios=delusion|delusional|delusions; demencia=alzheimer|alzheimer's disease|dementia; demonios=demon
+compañeros=buddy cop|partner|partners|partners in crime; competencias=championship|competition|contest|tournament; conflictos laborales=factory worker|labor strike|labor union|strike
+confusión de identidad=body swap|identity swap|mistaken identity; conspiración=conspiracy|conspiracy theory|conspiracy thriller; contrabando=smuggler|smuggling; control mental=brainwashing|hypnosis|mind control
+Corea del Sur=korea|north korea|seoul, south korea|south korea; corporaciones=corporate conspiracy|corporate corruption|corporate greed|corporation|evil corporation|megacorporation; corrupción=corruption
+corrupción policial=corrupt cop|corrupt police|dirty cop|police corruption; cowboys=american west|cowboy|frontier|gunfight|modern-day western|old west|outlaws|ranch|rancher|spaghetti western|wild west; criaturas=creature
+crimen organizado=organized crime; crimen pasional=crime of passion; crisis de identidad=identity crisis; crisis de la mediana edad=mid-life crisis|middle age|midlife crisis; crisis de pareja=break-up|marital problem|marriage crisis
+crímenes reales=true crime; crímenes rituales=ritual murder; crítica social=allegory|critique of capitalism|metaphor|social commentary|social criticism|social drama|social issues|symbolism
+cuentos de hadas=fairy|fairy tale|magical world; culpa=guilt|guilty conscience|remorse; cárcel=inmate|jail|maximum security prison|penitentiary|prison|prison guard|prison life|prisoner|women's prison
+cíborgs=cyborg|humanoid|humanoid robot; danza=ballerina|ballet|choreographer|dance|dancer|dancing; delincuencia=crime; delincuentes=criminal; delirios=delusion|delusional|delusions; demencia=alzheimer|alzheimer's disease|dementia
+demonios=demon
 deportes=american football|athlete|baseball|basketball|coach|cycling|golf|gymnastics|ice hockey|marathon|mountain climbing|olympic games|skateboarding|skiing|sport|sports|sports team|sportsmanship|surfer|surfing|swimming|tennis
 depresión=depression; derechos civiles=civil rights|civil rights movement; derechos humanos=human rights; desapariciones=disappearance|mysterious disappearance
 desastres=catastrophe|disaster|disaster movie|earthquake|flood|natural disaster|tornado|tsunami|volcano; desempleo=fired from the job|job loss|unemployed|unemployment; desierto=death valley|desert|sahara|sahara desert
@@ -1952,22 +1953,23 @@ async function buscarRelacionados(){
       if(porTema[i]) ["m", "t"].forEach(t => (memoria.get(`t.${t}.${porTema[i]}`) || []).forEach(x => tomar(x, i)));
       personas[i].slice(0, cupo).forEach(p => {
         const h = memoria.get("p." + p.id); if(!h) return;
-        const sumar = (x, rol, peso, autor = false) => {
+        const sumar = (x, rol, peso, autor = false, obra = false) => {
           const v = tomar(x, i); if(!v) return;
           const ya = v.gente.get(p.id);
-          if(!ya || peso > ya.peso) v.gente.set(p.id, {n: p.n, rol, peso, autor});
+          if(!ya || peso > ya.peso) v.gente.set(p.id, {n: p.n, rol, peso, autor, obra});
         };
         const obras = new Map();   // TMDB repite el título por cada rol: se juntan
         h.crew.forEach(x => {
           if(!AUTORIA[x.r] || !x.a || +x.a > hoy || (x.t === "t" && x.r !== "Creator" && x.ep < 3)) return;
-          if(!obras.has(claveT(x))) obras.set(claveT(x), {x, roles: new Set()});
-          obras.get(claveT(x)).roles.add(AUTORIA[x.r]);
+          if(!obras.has(claveT(x))) obras.set(claveT(x), {x, roles: new Set(), ep: 0});
+          const o = obras.get(claveT(x)); o.roles.add(AUTORIA[x.r]); o.ep = Math.max(o.ep, x.ep);
         });
-        obras.forEach(({x, roles}) => {
+        obras.forEach(({x, roles, ep}) => {
           const mismo = p.peso >= 2, plena = mismo && p.plena && autoriaPlena(x.t, roles);   // mismo: también es autor del título elegido
           // Los votos dicen cuánta gente la vio, no cuánto se relaciona: a una obra del mismo autor solo se le pide la ficha completa
           if(mismo ? !x.f : x.v < 10) return;
-          sumar(x, plena && x.t === "m" ? "dirección y guion" : ROLES.find(r => roles.has(r)) || [...roles][0], plena ? AUTOR_PLENO : mismo ? AUTOR : 8, mismo);
+          sumar(x, plena && x.t === "m" ? "dirección y guion" : ROLES.find(r => roles.has(r)) || [...roles][0], plena ? AUTOR_PLENO : mismo ? AUTOR : 8, mismo,
+            mismo && (x.t === "m" || roles.has("creación") || ep >= 6));   // haber hecho unos pocos capítulos no convierte la serie en obra suya
         });
         h.cast.forEach(x => {
           if(/\b(self|himself|herself|uncredited|archive)\b/i.test(x.r) || (x.t === "t" && x.ep < 3) || x.v < 20) return;
@@ -1986,21 +1988,23 @@ async function buscarRelacionados(){
       const p = c.v.map(v => v.pts).sort((a, b) => b - a);
       c.ejes = c.v.filter(v => v.vinculo >= 6).length;
       c.pts = p[0] + p.slice(1).reduce((a, b) => a + b, 0) * 0.5 + Math.max(0, c.ejes - 1) * 12;
-      c.autor = (c.v.flatMap(v => [...v.gente.values()]).filter(g => g.autor).sort((a, b) => b.peso - a.peso)[0] || {}).n || "";
-      if(c.autor && c.pts < MUY_ALTO) c.pts = PISO_AUTOR + (c.pts - AUTOR) * (MUY_ALTO - PISO_AUTOR) / (MUY_ALTO - AUTOR);
+      const autores = c.v.flatMap(v => [...v.gente.values()]).filter(g => g.autor).sort((a, b) => b.peso - a.peso);
+      c.autor = autores.length ? autores[0].n : "";
+      c.extra = c.v.reduce((t, v) => t + v.vinculo, 0) - (autores.length ? autores[0].peso : 0);   // lo que comparte además del autor
+      if(autores.some(g => g.obra) && c.pts < MUY_ALTO) c.pts = PISO_AUTOR + (c.pts - AUTOR) * (MUY_ALTO - PISO_AUTOR) / (MUY_ALTO - AUTOR);
       return c;
     };
     // Primera vuelta con lo que ya se sabe; a los mejores se les piden temas y plataformas
     const orden = (a, b) => b.pts - a.pts || b.x.v - a.x.v;
     const todos = [...cand.values()].map(puntuar);
-    const conVinculo = todos.filter(c => c.pts > 0).sort(orden);
-    const deOtros = conVinculo.filter(c => !c.autor);
-    // Quien tiene muchísimas obras no les saca el lugar a los demás autores del título ni a las obras de otros
+    /* Obras del mismo autor: primero las que comparten algo más y después las más conocidas. Quien tiene muchísimas
+       no les saca el lugar a los demás autores del título ni a las obras de otros. */
     const cuenta = {}, enCupo = c => (cuenta[c.autor] = (cuenta[c.autor] || 0) + 1) <= POR_AUTOR;
-    const mismos = conVinculo.filter(c => c.autor).map(c => [enCupo(c), c]);
-    const delAutor = [...mismos.filter(m => m[0]), ...mismos.filter(m => !m[0])].map(m => m[1]).slice(0, Math.max(LUGARES_AUTOR, LUGARES - deOtros.length));
-    const mejores = [...delAutor, ...deOtros.slice(0, LUGARES - delAutor.length)];
-    const soloTema = todos.filter(c => !c.pts).sort(orden).slice(0, 24);
+    const mismos = todos.filter(c => c.autor).sort((a, b) => b.extra - a.extra || b.x.v - a.x.v).map(c => [enCupo(c), c]);
+    const deOtros = todos.filter(c => !c.autor && c.pts > 0).sort(orden);
+    const delAutor = [...mismos.filter(m => m[0]), ...mismos.filter(m => !m[0])].map(m => m[1]).slice(0, LUGARES.autor + Math.max(0, LUGARES.otros - deOtros.length));
+    const mejores = [...delAutor, ...deOtros.slice(0, LUGARES.autor + LUGARES.otros - delAutor.length)];
+    const soloTema = todos.filter(c => !c.pts).sort(orden).slice(0, LUGARES.autor + LUGARES.otros + LUGARES.tema - mejores.length);
     const elegidos = [...mejores, ...soloTema];
     avisar(`Comparando ${elegidos.length} títulos…`);
     const det = await tmdb(elegidos.map(c => "k." + claveT(c.x)));
