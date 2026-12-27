@@ -26,7 +26,7 @@
 
 ## 3. Pendientes (en orden: el primero es la próxima tarea)
 1. Prueba del usuario (v0.0.5): usar Descubrir con sus favoritos en el celular y anotar relacionados que sobran, que faltan o con un nivel que no convence — listo cuando: los niveles le resultan razonables con 5 títulos distintos.
-2. Apps Script: el usuario pega `apps-script/Codigo.gs` e implementa una versión nueva (README, «Actualizar el script»). Hasta entonces solo se reconocen los cortos que TMDB tiene etiquetados — listo cuando: con Mulholland Drive (2001), «Ocultar cortos» cuenta más de 10.
+2. Apps Script: el usuario pega `apps-script/Codigo.gs` e implementa una versión nueva (README, «Actualizar el script»). Hasta entonces solo se reconocen los cortos que TMDB tiene etiquetados — listo cuando: con Mulholland Drive (2001), «Ocultar cortos» cuenta más de 6 (los que TMDB tiene etiquetados).
 3. Si algo no convence: `ALTO`, `MUY_ALTO`, `AUTOR`, `AUTOR_PLENO`, `PISO_AUTOR` y `LUGARES`; temas ignorados en `TEMAS_VAGOS`, traducciones en `TEMAS_ES`. Comparar antes y después con `pruebas/calibrar.html`.
 4. Sumar la fila de Cinemateca a la pestaña «Accesos» de Mi Panel.
 5. Ideas sin decidir: botón para copiar un título descubierto como fila de la planilla; usar el nivel de la planilla cuando la fila nombra al título elegido.
