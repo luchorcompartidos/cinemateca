@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cinemateca: comparar niveles con la planilla</title>
+<style>body{font:14px/1.5 monospace;margin:16px}pre{white-space:pre-wrap}iframe{width:100%;height:240px;border:1px solid #999}</style>
+</head>
+<body>
+<!-- Compara los niveles que calcula la app con los de la planilla, con datos reales de TMDB. No cambia nada.
+     ?filas=texto               filas cuyo motivo contiene ese texto (acepta expresiones regulares)
+     ?pares=Origen>Destino,Destino;Origen (2001)>Destino     busca cada origen y muestra qué nivel le da a cada destino
+     &app=archivo.html          otra versión de la app (por defecto, la publicada) -->
+<pre id="s">Cargando…</pre>
+<script>
+const Q = new URLSearchParams(location.search), sal = [], di = t => { sal.push(t); document.getElementById("s").textContent = sal.join("\n"); };
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const marco = document.createElement("iframe"); marco.src = Q.get("app") || "../index.html"; document.body.append(marco);
+marco.onload = async () => {
+  try{
+    const w = marco.contentWindow, ev = c => w.eval(c), norm = ev("normalizeKey");
+    for(let i = 0; i < 80 && !ev("allMovies.length"); i++) await espera(250);
+    const filas = ev("allMovies"), campo = ev("campoPlanilla"), motivo = ev("motivoMio"), nivelDe = m => campo(m, ["nivel de vinculo", "nivel del vinculo"]);
+    if(Q.has("filas")){
+      const re = new RegExp(Q.get("filas"), "i");
+      const l = filas.filter(m => re.test(motivo(m)));
+      di(`${l.length} de ${filas.length} filas · tipos: ${[...new Set(filas.map(m => m.type))].join(", ")}`);
+      l.forEach(m => di([m.title, m.year, m.type, nivelDe(m), motivo(m).replace(/\s+/g, " ").slice(0, +Q.get("largo") || 150)].join(" | ")));
+    }
+    const sinTraducir = {};
+    for(const par of (Q.get("pares") || "").split(";").filter(Boolean)){
+      const [origen, destinos] = par.split(">"), [, nombre, anio] = origen.trim().match(/^(.*?)(?: \((\d{4})\))?$/);
+      const [l] = await ev("tmdb")(["b." + nombre.slice(0, 80)]);
+      const x = (l || []).filter(y => [y.n, y.o].some(n => norm(n || "") === norm(nombre)) && (!anio || y.a === anio)).sort((a, b) => b.v - a.v)[0] || (l || [])[0];
+      if(!x){ di(`## ${origen}: TMDB no lo encontró`); continue; }
+      ev(`eje = [${JSON.stringify(x)}]`); await ev("buscarRelacionados()");
+      const r = ev("relacionados"), cuenta = [3, 2, 1, 0].map(n => r.filter(c => c.nivel === n).length);
+      di(`## ${x.o} (${x.a}): ${r.length} resultados · Muy alto ${cuenta[0]}, Alto ${cuenta[1]}, Medio-alto ${cuenta[2]}, Medio ${cuenta[3]} · mismo autor ${r.filter(c => c.autor).length} · cortos ${r.filter(c => c.x.corto).length}`);
+      r.forEach(c => c.v[0].temas.forEach(t => { if(ev("typeof TEMAS_ES.get === 'function'") && ![...ev("TEMAS_ES").values()].includes(t)) sinTraducir[t] = (sinTraducir[t] || 0) + 1; }));
+      (destinos || "").split(",").map(d => d.trim()).filter(Boolean).forEach(d => {
+        const m = filas.find(f => norm(f.title) === norm(d)), pos = r.findIndex(c => [c.x.n, c.x.o].some(n => norm(n || "") === norm(d))), c = r[pos];
+        const v = c && c.v[0], comunes = c && (c.x.g || []).filter(g => (x.g || []).includes(g)).length;
+        di(`   ${d}: planilla ${m ? nivelDe(m) || "sin nivel" : "no está"} | app ` + (c ? `${ev("NIVELES")[c.nivel][0]} (#${pos + 1}, ${c.pts.toFixed(0)} pts) | ${[...v.gente.values()].map(g => `${g.n}/${g.rol}/${g.peso}${g.autor ? "*" : ""}`).join(" ")} | saga ${v.saga ? 1 : 0} rec ${v.af.toFixed(0)} temas ${v.temas.length} gen ${comunes} propio ${v.propio ? 1 : 0} votos ${c.x.v}` : "no aparece"));
+      });
+      if(Q.has("lista")) di("   " + r.slice(0, +Q.get("lista") || 60).map(c => `${c.x.n}${c.x.corto ? " [corto]" : ""} ${c.nivel}${c.autor ? "*" : ""}`).join(" · "));
+    }
+    if(Q.has("pares")) di("Temas sin traducir: " + Object.entries(sinTraducir).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} (${n})`).join(", "));
+    di("LISTO");
+  }catch(e){ di("ERROR " + e.message); }
+};
+</script>
+</body>
+</html>
