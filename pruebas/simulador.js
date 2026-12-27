@@ -8,8 +8,12 @@ const CAM=M(559969,"El Camino: Una película de Breaking Bad",2019,{o:"El Camino
 const POCO=M(7001,"Obra poco vista",1999,{v:3,g:[35]}),CORTO=M(7002,"Corto del autor",1990,{v:15,g:[35]}),CORTO2=M(7006,"Corto sin etiqueta",1991,{v:12,g:[35],d:12}),LARGA=M(7007,"Larga etiquetada",1992,{v:11,g:[35],d:95}),AJENA=T(7008,"Serie ajena",2001,{v:500,g:[35]}),VACIA=M(7003,"Ficha sin póster",1998,{v:2,f:null}),IGUAL=M(7004,"Better Call Saul",2015,{v:40,g:[99]}),FUTURA=M(7005,"Obra sin estrenar",2099,{v:0});
 // Un director con 60 obras, para comprobar que queda lugar para las de otros
 const OBRAS=Array.from({length:60},(_,i)=>M(8000+i,"Obra "+(i+1),1950+i,{v:600-i,g:[28]})),OTRAS=Array.from({length:20},(_,i)=>M(8100+i,"Otra "+(i+1),2000+i,{g:[28]}));
-const todos=[BB,BCS,PLU,MAL,OZ,SOP,CAM,SIC,DRV,MAT,MAT2,TALK,POCO,CORTO,CORTO2,LARGA,AJENA,VACIA,IGUAL,FUTURA,...OBRAS,...OTRAS];
-const KW={1396:[[1,"drug cartel"],[2,"new mexico"],[3,"anti hero"],[9,"aftercreditsstinger"]],60059:[[4,"lawyer"],[1,"drug cartel"],[2,"new mexico"]],559969:[[2,"new mexico"],[9,"aftercreditsstinger"]],273481:[[1,"drug cartel"],[2,"new mexico"]],69740:[[5,"money laundering"],[1,"drug cartel"],[3,"anti hero"]],1398:[[6,"mafia"],[3,"anti hero"]],7002:[[263548,"short film"]],7007:[[263548,"short film"]]};
+// Solo se llega a PENAL buscando la palabra: los rellenos tienen más votos y ocupan los 20 lugares de la búsqueda por tema
+const PENAL=M(7010,"Penal de Albuquerque",2005,{v:40}),RELLENO=Array.from({length:20},(_,i)=>M(8200+i,"Relleno "+(i+1),2000,{v:800}));
+const S={1398:"Un jefe que ya estuvo en la cárcel arma un plan y va a terapia."};
+const todos=[BB,BCS,PLU,MAL,OZ,SOP,CAM,SIC,DRV,MAT,MAT2,TALK,POCO,CORTO,CORTO2,LARGA,AJENA,VACIA,IGUAL,FUTURA,...OBRAS,...OTRAS,PENAL,...RELLENO];
+const KW={1396:[[1,"drug cartel"],[2,"new mexico"],[3,"anti hero"],[9,"aftercreditsstinger"]],60059:[[4,"lawyer"],[1,"drug cartel"],[2,"new mexico"]],559969:[[2,"new mexico"],[9,"aftercreditsstinger"]],273481:[[1,"drug cartel"],[2,"new mexico"],[10,"prison escape"]],7010:[[10,"prison escape"],[2,"new mexico"],[3,"anti hero"]],69740:[[5,"money laundering"],[1,"drug cartel"],[3,"anti hero"]],1398:[[6,"mafia"],[3,"anti hero"]],7002:[[263548,"short film"]],7007:[[263548,"short film"]]};
+RELLENO.forEach(x=>{KW[x.id]=[[2,"new mexico"]];});
 const W={1396:["Netflix"],60059:["Netflix"],225171:["Apple TV+"],69740:["Netflix"],1398:["HBO Max"]};
 const G=[67,"Vince Gilligan"],GO=[68,"Peter Gould"],CR=[17419,"Bryan Cranston"],PA=[84497,"Aaron Paul"],OD=[59410,"Bob Odenkirk"],SE=[1215572,"Rhea Seehorn"];
 const D={1396:{created_by:[{id:67,name:G[1]}],cast:[CR,PA,OD],crew:[]},60059:{created_by:[{id:67,name:G[1]},{id:68,name:GO[1]}],cast:[OD,SE],crew:[]},603:{belongs_to_collection:{id:2344,name:"Matrix - Colección"},cast:[[6384,"Keanu Reeves"]],crew:[{id:9340,name:"Lana Wachowski",job:"Director"}]}};
@@ -29,13 +33,13 @@ function tmdb(url,h){
   let m;
   if(m=r.match(/^\/person\/(\d+)\/combined_credits$/)){ if(m[1]==="67"&&falla429-->0)return[429,{}]; return P[m[1]]?[200,P[m[1]]]:[404,{}]; }
   if(r==="/collection/2344")return[200,{name:"Matrix - Colección",parts:[MAT,MAT2]}];
-  if(m=r.match(/^\/discover\/(movie|tv)$/)){const k=q.get("with_keywords").split("|").map(Number);return[200,{results:todos.filter(x=>(x.media_type===m[1])&&(KW[x.id]||[]).some(y=>k.includes(y[0]))).map(sinTipo)}];}
+  if(m=r.match(/^\/discover\/(movie|tv)$/)){const k=q.get("with_keywords").split("|").map(Number);return[200,{results:todos.filter(x=>(x.media_type===m[1])&&(KW[x.id]||[]).some(y=>k.includes(y[0]))).sort((a,b)=>b.vote_count-a.vote_count).slice(0,20).map(sinTipo)}];}
   if(m=r.match(/^\/(movie|tv)\/(\d+)$/)){
     const x=todos.find(y=>y.media_type===m[1]&&y.id==m[2]);if(!x)return[404,{}];
     const d=D[x.id]||{},k=(KW[x.id]||[]).map(([id,name])=>({id,name})),{genre_ids,...b}=sinTipo(x);
     const c={cast:(d.cast||[]).map(([id,name])=>({id,name})),crew:d.crew||[]};
     const rec={1396:[BCS,OZ,SOP],60059:[BB,OZ],603:[MAT2,...OTRAS]}[x.id]||[];
-    return[200,{...b,overview:"Sinopsis de prueba <b>x</b>.",genres:genre_ids.map(id=>({id,name:"Género "+id})),keywords:m[1]==="tv"?{results:k}:{keywords:k},created_by:d.created_by||[],belongs_to_collection:d.belongs_to_collection||null,
+    return[200,{...b,overview:S[x.id]||"Sinopsis de prueba <b>x</b>.",genres:genre_ids.map(id=>({id,name:"Género "+id})),keywords:m[1]==="tv"?{results:k}:{keywords:k},created_by:d.created_by||[],belongs_to_collection:d.belongs_to_collection||null,
       credits:m[1]==="movie"?c:undefined,aggregate_credits:m[1]==="tv"?c:undefined,recommendations:{results:rec},similar:{results:[]},"watch/providers":{results:{AR:{flatrate:(W[x.id]||[]).map(provider_name=>({provider_name}))},US:{flatrate:[{provider_name:"Hulu"}]}}}}];
   }
   return[404,{}];

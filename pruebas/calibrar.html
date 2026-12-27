@@ -16,6 +16,7 @@
                                 (Destino=Alto indica el nivel a mano). La app busca a ciegas: no ve la planilla.
      &app=archivo.html          otra versión de la app (por defecto, la publicada)
      &lista=20                  además, los primeros resultados de cada origen (* = mismo autor)
+     &palabras=drogas,prisión   además, qué deja y qué suma cada palabra
      &resumen                   solo las diferencias y el total
      &ver                       muestra la app mientras busca
      Letras: r recomendación de TMDB, s saga, t temas, g géneros en común, v votos -->
@@ -50,6 +51,17 @@ marco.onload = async () => {
         ev(`eje = [${JSON.stringify(x)}]`); await ev("buscarRelacionados()");
         const r = ev("relacionados"), n = niveles.map((_, i) => r.filter(c => c.nivel === i).length);
         if(!corto) di(`## ${x.o} (${x.a}): ${r.length} · ${niveles.map((t, i) => t + " " + n[i]).reverse().join(", ")} · mismo autor ${r.filter(c => c.autor).length} · cortos ${r.filter(c => c.x.corto).length}`);
+        if(Q.has("palabras")){   // con cada palabra: cuántos quedan y por qué, y cuántos se suman al buscarla
+          const sinK = r.filter(c => !c.x.k.length), sinS = r.filter(c => !c.x.s), porque = ev("porque");
+          di(`   sin temas ${sinK.length}, sin sinopsis ${sinS.length}, sin nada ${sinK.filter(c => !c.x.s).length} · frecuentes: ${ev("frecuentes").map(f => f.join(" ")).join(", ")}`);
+          for(const t of Q.get("palabras").split(",")){
+            const t0 = Date.now(); ev(`palabras = [palabraDe(${JSON.stringify(t)})]`); await ev("ampliar()");
+            const p = ev("palabras")[0], l = ev("relacionados").filter(c => porque(c, p) !== null), de = m => l.filter(c => !!c.mas === m);
+            const ver = m => de(m).map(c => `${c.x.o || c.x.n} [${niveles[c.nivel]}: ${porque(c, p) || p.txt}]`).join("; ");
+            di(`   «${p.txt}»: ${de(false).length} de ${r.length} y suma ${de(true).length} (${((Date.now() - t0) / 1000).toFixed(1)} s)\n      ${ver(false)}\n    + ${ver(true)}`);
+          }
+          ev("palabras = []");
+        }
         r.forEach(c => c.v[0].temas.forEach(t => { if(!traducidos.has(t)) sinTraducir[t] = (sinTraducir[t] || 0) + 1; }));
         (destinos || "").split(",").map(d => d.trim()).filter(Boolean).forEach(d => {
           const [titulo, aMano] = d.split("="), m = filas.find(f => norm(f.title) === norm(titulo)), planilla = aMano || (m ? nivelDe(m) : "");
