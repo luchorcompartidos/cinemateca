@@ -4,7 +4,7 @@ Buscador de películas y series: descubre títulos relacionados con tus favorito
 
 App: https://luchorcompartidos.github.io/cinemateca/
 
-- **Descubrir** (por defecto): elegís uno o varios títulos y busca relacionados en TMDB, con el nivel y el motivo del vínculo. El nivel sale de lo que comparten (autoría, saga, temas, elenco), no de la popularidad.
+- **Descubrir** (por defecto): elegís uno o varios títulos y busca relacionados en TMDB, con el nivel y el motivo del vínculo. El nivel sale de lo que comparten (autoría, saga, temas, elenco), no de la popularidad. Con palabras o temas («drogas», «prisión») se acota a los que coinciden con al menos una.
 - **Mi planilla**: el catálogo propio, desde una planilla de Google publicada como CSV.
 
 La versión anterior, solo con planilla, sigue en `luchorcompartidos/NuevaPagina`.

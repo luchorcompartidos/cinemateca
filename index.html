@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="v0.0.5">
+<meta name="app-version" content="v0.0.6">
 <title>Cinemateca — Buscador</title>
 <style>
   :root{
@@ -640,6 +640,8 @@
   .d-sug small,.d-sug p{font-family:var(--mono);font-size:0.72rem;color:var(--ink-dim);}
   .d-sug p{margin:0;padding:10px 12px;}
   .d-sug small{display:block;}
+  #dPalFrecFila{margin-top:14px;}
+  #dStatus{scroll-margin-top:70px;}
   .d-poster{width:52px;height:78px;flex-shrink:0;border-radius:2px;object-fit:cover;background:var(--panel-2);}
   .d-sug .d-poster{width:32px;height:48px;}
   #dRes .card-header{align-items:flex-start;}
@@ -697,6 +699,26 @@
         <div class="search-row"><input type="text" id="dInput" placeholder="Escribí una película o serie…" autocomplete="off" aria-label="Agregar una película o serie"></div>
         <div class="d-sug" id="dSug"></div>
         <div id="dFavs"></div>
+      </div>
+      <div class="section-block" id="dAcotar" hidden>
+        <div class="section-header"><strong>Acotar por palabras o temas</strong> (opcional):</div>
+        <div class="tags-panel">
+          <div class="label-row">
+            <div class="label">Alcanza con que coincida una</div>
+            <button class="clear-btn" id="dPalLimpiar" type="button" hidden>Limpiar selección</button>
+          </div>
+          <div class="tag-search-wrap">
+            <input type="text" class="tag-search-input" id="dPalInput" maxlength="120" placeholder="Drogas, armas, prisión…" autocomplete="off" enterkeyhint="done" aria-label="Agregar una palabra o tema">
+            <button class="tag-search-clear" id="dPalBorrar" type="button" aria-label="Borrar lo escrito" hidden>✕</button>
+          </div>
+          <div class="tag-suggestions" id="dPalSug"></div>
+          <div class="tag-chips tag-chips-selected" id="dPalSel"></div>
+          <button class="tags-more-btn d-btn" id="dPalVer" type="button" hidden></button>
+          <div id="dPalFrecFila" hidden>
+            <div class="label">Temas frecuentes en estos resultados</div>
+            <div class="tag-chips" id="dPalFrec"></div>
+          </div>
+        </div>
       </div>
       <div class="section-block" id="dFiltros" hidden>
         <div class="section-header"><strong>Filtros</strong></div>
@@ -1554,6 +1576,7 @@ let favoritos = leer("cinemateca_favoritos", []);
 if(!Array.isArray(favoritos)) favoritos = [];
 let eje = [], relacionados = [], turno = 0;
 const dPlat = new Set(), dTipo = new Set();
+let palabras = [], frecuentes = [], ampliar = null, buscandoMas = 0, conSinDatos = false;
 let soloNuevos = false, sinCortos = leer("cinemateca_sin_cortos", false) === true;
 
 const claveT = x => x.t + "." + x.id;
@@ -1724,6 +1747,7 @@ const esCorto = x => x.t === "m" && (x.d ? x.d <= 40 : (x.k || []).some(k => /^(
    y las demás coincidencias (saga, temas, elenco, recomendación de TMDB) lo suben hasta «Muy alto». */
 const ALTO = 31, MUY_ALTO = 46, AUTOR = 22, AUTOR_PLENO = 39, PISO_AUTOR = 34;
 const LUGARES = {autor: 32, otros: 32, tema: 16}, POR_AUTOR = 20;   // cuántos títulos se comparan a fondo de cada grupo, y cuántos de cada autor
+const LUGARES_PALABRA = {nuevos: 36, sobrantes: 36};   // cuántos más al elegir palabras: los que TMDB etiqueta con ellas y los que no habían entrado
 const GENEROS_FUERA = new Set([10767, 10763, 10764]);   // entrevistas, noticias y realities
 const TEMAS_FUERA = /stinger|^(based on|sequel|prequel|remake|miniseries|spin off|woman director|duringcredits|aftercredits|black and white|live action)/i;
 // Palabras de tono que TMDB le pone a cualquier título: no dicen de qué trata
@@ -1914,6 +1938,109 @@ zombis=living dead|undead|zombie|zombie apocalypse|zombies; África=africa|johan
 época histórica=british history|costume drama|historical|historical drama|historical event|historical fiction|history|modern history|period drama|period piece; éxito y fracaso=failure|rise and fall|success`.split(/;\s|\n/).flatMap(g => { const [es, en] = g.split("="); return en.split("|").map(k => [k, es]); }));
 const temaEs = n => TEMAS_ES.get(n.toLowerCase()) || n;
 const enCastellano = k => TEMAS_ES.has(k[1].toLowerCase());
+
+/* ---- Palabras o temas: acotan los relacionados. Alcanza con coincidir con una ---- */
+// Otras maneras de decir un tema, para reconocer lo que se escribe y encontrarlo en las sinopsis
+const tabla = t => new Map(t.split(/\s*;\s*/).map(g => { const [k, v] = g.split("="); return [k, v.split("|")]; }));
+const SINONIMOS = tabla(`abogados=abogada|fiscal|bufete; abuso infantil=abuso de menores|pedofilia|pedófilo; accidente aéreo=accidente de avión; accidente de auto=accidente automovilístico
+; adicciones=adicto|adicta|alcoholismo|alcohólico|alcohólica|rehabilitación; adolescencia=adolescente; adopción=adoptado|adoptada; amistad=amigo|amiga; amnesia=pérdida de memoria
+; amor=romance|enamorado|enamorada|enamorarse; apuestas=casino|póker|ludopatía|apostador; armas=arma de fuego|pistola|revólver|rifle|fusil|escopeta|tiroteo|armamento|armado|mano armada
+; asesinato=homicidio|asesinado|asesinada; asesino serial=asesino en serie|asesina serial|asesina en serie; asesinos=asesina|homicida; boxeo=boxeador|boxeadora; brujería=bruja|brujo|hechicera|hechicero
+; cartel narco=cartel; casamientos=boda|luna de miel; corrupción=corrupto|corrupta|soborno|coima; cowboys=vaquero|pistolero|lejano oeste|salvaje oeste
+; cárcel=prisión|preso|presidio|penal|penitenciaría|penitenciario|recluso|reclusa|reclusión|convicto|encarcelado|encarcelada|celda|tras las rejas; delincuencia=crimen|delito; delincuentes=criminal
+; demonios=demoníaco; deportes=deportista|atleta; detectives privados=investigador privado; dictadura=dictador|golpe de estado|régimen militar; divorcio=divorciado|divorciada|separación
+; drogas=narcótico|estupefaciente|drogadicto|drogadicta|drogadicción|metanfetamina|marihuana|anfetamina|sobredosis|LSD; duelo=luto|funeral; embarazo=embarazada|parto; enfermedad=enfermo|enferma
+; escritores=escritora|novelista|poeta; escuela=colegio|escolar; espionaje=espía|agente secreto|servicio secreto; estafas=estafador|estafadora|fraude|timador
+; exconvictos=ex convicto|expresidiario|libertad condicional; extraterrestres=alienígena|ovni; fantasmas=espectro; fin del mundo=apocalipsis; fugas=escape|evasión|fugarse; fútbol=futbolista
+; guerra=bélico|bélica; huérfanos=huérfana|orfanato; infidelidad=infiel|amante|adulterio; infiltrados=infiltrada|encubierto|encubierta; inmigración=inmigrante|migrante|exilio|exiliado|indocumentado
+; juicios=tribunal|juez|jurado; justicia por mano propia=justiciero; ladrones=ladrona|asaltante; lavado de dinero=lavar dinero|blanqueo de dinero|blanqueo de capitales
+; LGBT=gay|lesbiana|homosexual|transgénero|bisexual; mafia=mafioso|mafiosa; matrimonio=esposo|esposa|marido; médicos=médica|doctor|doctora|cirujano|cirujana|enfermera|enfermero
+; narcotráfico=narco|narcotraficante|traficante|tráfico de drogas|dealer; pandillas=pandillero|banda callejera; periodismo=periodista|reportero|reportera|noticiero; persecuciones=perseguido|perseguida
+; personas desaparecidas=desaparecido|desaparecida; pobreza=indigente|marginalidad|villa miseria; policía=policial|comisario|comisaría; política=político|elecciones
+; posesión demoníaca=poseído|poseída|exorcismo|exorcista; prostitución=prostituta; prófugos=prófuga|fugitivo|fugitiva|a la fuga; psicópata=sociópata; química=químico; racismo=racista|segregación
+; rehenes=cautivo|cautiva; religión=religioso|religiosa|iglesia|sacerdote; robo=atraco|asalto|hurto; robo a un banco=asalto a un banco|atraco a un banco; secuestro=secuestrado|secuestrada|secuestrador|rapto
+; sicarios=sicaria|asesino a sueldo|asesino profesional; soldados=militar|ejército; supervivencia=sobrevivir|sobreviviente|superviviente; terrorismo=terrorista|atentado; tortura=torturado|torturada
+; traición=traidor|traicionado|traicionada; trata de personas=trata de blancas|trata de mujeres|tráfico de personas; venganza=vengar|vengarse|revancha; viajes en el tiempo=viajero del tiempo|viaje temporal
+; violencia doméstica=violencia de género|violencia familiar|maltrato; violencia sexual=violación|abuso sexual; virus=pandemia|epidemia|contagio; zombis=zombie|muertos vivientes`);
+// Lo que también abarca un tema amplio: otros temas de la lista o, si no están, palabras clave de TMDB
+const FAMILIAS = tabla(`drogas=narcotráfico|cartel narco|cocaína|heroína; armas=tráfico de armas|francotiradores|shootout|gunfight|gunfighter|gunslinger|gunman|firearm|pistol|rifle
+; cárcel=exconvictos|convict|escaped convict|death row|imprisonment|wrongful imprisonment|incarceration|warden|solitary confinement|chain gang; narcotráfico=cartel narco
+; mafia=familia criminal|jefes del crimen|crimen organizado|gángsters|yakuza; crimen organizado=mafia|familia criminal|jefes del crimen|gángsters|cartel narco|yakuza; delincuencia=delincuentes|mafia
+; policía=detectives|investigación policial|corrupción policial; asesinato=asesinos|asesino serial|sicarios|crimen pasional|magnicidio; asesinos=sicarios; robo=ladrones; violencia=tortura
+; política=presidencia|dictadura|magnicidio|peronismo; guerra=soldados; amor=comedia romántica|triángulo amoroso; enfermedad=virus|VIH y sida|demencia; robots=androides|cíborgs; espionaje=CIA
+; familia=vínculos familiares|drama familiar|secretos familiares|padres e hijos|padre e hijo|padre e hija|madre e hijo|madre e hija|hermanos|hermanas; religión=islam|judaísmo|budismo
+; salud mental=esquizofrenia|depresión|psicosis|locura|hospital psiquiátrico|doble personalidad|estrés postraumático; locura=psicosis|esquizofrenia|hospital psiquiátrico|delirios; juicios=abogados
+; justicia=juicios|abogados; tecnología=informática|inteligencia artificial|robots|hackers|internet|realidad virtual; escuela=estudiantes|docentes; secuestro=rehenes; venganza=justicia por mano propia
+; dinero=riqueza|codicia|finanzas; sobrenatural=fantasmas|demonios|posesión demoníaca|brujería|fenómenos paranormales|ocultismo; espacio=astronautas|naves espaciales|viaje espacial|Luna|Marte
+; deportes=fútbol|boxeo`);
+// «drug» alcanza para reconocer «drug mule», que no está en la lista. Estas, en cambio, solo valen como palabra clave entera: «loan shark» no trata de tiburones
+const AMBIGUAS = new Set("affair,art,artist,bank,battle,boss,chance,company,court,cult,depression,general,ice,kingdom,loss,manipulation,marine,media,model,nature,new,opera,party,past,play,power,queen,race,relationship,rock,secret,shark,society,stage,strike,terror,theater,viru,will".split(","));
+// Y estas no se buscan en las sinopsis, porque en castellano dicen otra cosa: «la heroína del pueblo», «para poder escapar»
+const FUERA_SINOPSIS = new Set(["heroina", "poder", "lucha", "pasado"]);
+const raizEn = w => w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w;
+const raizEs = w => w.replace(/s$/, "").replace(/e$/, "");   // hotel y hoteles, arma y armas
+const RAICES = new Map(), TEMAS = new Set(TEMAS_ES.values());
+TEMAS_ES.forEach((es, en) => {
+  const w = raizEn(en);
+  if(/^[a-z0-9]{3,}$/.test(w) && !AMBIGUAS.has(w)) RAICES.set(w, (RAICES.get(w) || new Set()).add(es));
+});
+const temasVistos = new Map();
+function temasDeClave(en){   // todos los temas de una palabra clave: «drug dealer» es narcotráfico y también drogas
+  const k = en.toLowerCase();
+  if(!temasVistos.has(k)){
+    const t = new Set(TEMAS_ES.has(k) ? [TEMAS_ES.get(k)] : []);
+    if(!TEMAS_VAGOS.has(k)) k.replace(/new (mexico|england)/, "").split(/[^a-z0-9]+/).forEach(w => (RAICES.get(raizEn(w)) || []).forEach(x => t.add(x)));
+    temasVistos.set(k, t);
+  }
+  return temasVistos.get(k);
+}
+const enRaices = (m => t => m.get(t) || m.set(t, t.split(" ").map(raizEs).join(" ")).get(t))(new Map());
+const esIgual = (a, b) => { const x = enRaices(a), y = enRaices(b); return x === y || (x.length > 5 && /[ao]$/.test(x) && /[ao]$/.test(y) && x.slice(0, -1) === y.slice(0, -1)); };
+const NOMBRES = [...TEMAS].map(t => ({t, n: normalizeKey(t), otras: SINONIMOS.get(t) || []}));
+// Singular y plural. De «arma» se busca solo el plural: «arma un plan» no habla de armas
+const formas = t => raizEs(t) === "arma" ? "armas" : t.split(" ").map(w => raizEs(w) + "e?s?").join(" ");
+const palabrasVistas = new Map();
+function palabraDe(texto){   // qué temas, palabras clave y formas de la sinopsis abarca lo que se escribió
+  const n = normalizeKey(texto);
+  if(palabrasVistas.has(n)) return palabrasVistas.get(n);
+  const temas = new Set(), claves = new Set(), base = [];
+  let txt = texto.trim();
+  NOMBRES.forEach(x => {
+    const otra = x.otras.find(o => esIgual(normalizeKey(o), n));
+    if(!otra && !esIgual(x.n, n)) return;
+    base.push(x.n); temas.add(x.t);
+    if(x.n === n) txt = x.t; else if(otra && normalizeKey(otra) === n) txt = otra;   // se muestra bien escrita
+    (FAMILIAS.get(x.t) || []).forEach(f => (TEMAS.has(f) ? temas : claves).add(f));
+  });
+  // Una palabra sola también abarca los temas que la llevan en el nombre: «guerra» incluye «guerra civil»
+  const solas = [n, ...base].filter(w => w.length > 2 && !w.includes(" "));
+  NOMBRES.forEach(x => { if(!/^(Nuevo México|artes marciales)$/.test(x.t) && x.n.split(" ").some(w => w.length > 2 && solas.some(y => esIgual(w, y)))) temas.add(x.t); });
+  const voces = new Set([n]);
+  NOMBRES.forEach(x => { if(temas.has(x.t)) [x.n, ...x.otras.map(normalizeKey)].forEach(v => voces.add(v)); });
+  FUERA_SINOPSIS.forEach(v => voces.delete(v));
+  const suelta = temas.size ? "" : n.replace(/s$/, ""), corta = raizEs(n).replace(/[ao]$/, "");
+  const re = suelta && !n.includes(" ") && corta.length > 4 ? new RegExp(" " + corta) : voces.size ? new RegExp(` (?:${[...voces].map(formas).join("|")}) `) : /$^/;
+  const p = {n, txt, temas, claves, suelta, re};
+  palabrasVistas.set(n, p);
+  return p;
+}
+/* Por qué un título coincide con una palabra: sus temas, y si no el título, la sinopsis, la planilla o el género.
+   null = no coincide; "" = coincide con esa misma palabra y no hay nada que aclarar. */
+function porque(c, p){
+  const ya = c.pal || (c.pal = new Map());
+  if(!ya.has(p.n)){
+    const temas = new Set(); let clave = false;
+    (c.x.k || []).forEach(([, en]) => {
+      if(TEMAS_FUERA.test(en)) return;
+      temasDeClave(en).forEach(t => { if(p.temas.has(t)) temas.add(t); });
+      clave = clave || p.claves.has(en.toLowerCase()) || (!!p.suelta && ` ${normalizeKey(en)}`.includes(" " + p.suelta));
+    });
+    c.textos = c.textos || [["en el título", c.x.n], ["en la sinopsis", c.x.s], ["en tu planilla", c.mia ? [motivoMio(c.mia), ...c.mia.tags].join(" ") : ""], ["por el género", (c.x.gn || []).map(generoEs).join(" ")]].map(([d, t]) => [d, ` ${normalizeKey(t || "")} `]);
+    const texto = temas.size || clave ? null : c.textos.find(([, t]) => p.re.test(t));
+    ya.set(p.n, temas.size || clave ? [...temas].filter(t => normalizeKey(t) !== p.n).slice(0, 3).join(", ") : texto ? texto[0] : null);
+  }
+  return ya.get(p.n);
+}
 const lista = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
 
 function personasDe(s){
@@ -1930,7 +2057,7 @@ function personasDe(s){
 
 async function buscarRelacionados(){
   const mio = ++turno, vigente = () => mio === turno;
-  relacionados = []; dPlat.clear(); dTipo.clear(); soloNuevos = false; pintarRelacionados();
+  relacionados = []; frecuentes = []; ampliar = null; buscandoMas = 0; conSinDatos = false; dPlat.clear(); dTipo.clear(); soloNuevos = false; pintarRelacionados();
   if(!eje.length) return;
   avisar("Buscando relacionados… (puede tardar unos segundos)");
   try{
@@ -2005,8 +2132,35 @@ async function buscarRelacionados(){
       if(autores.some(g => g.obra) && c.pts < MUY_ALTO) c.pts = PISO_AUTOR + (c.pts - AUTOR) * (MUY_ALTO - PISO_AUTOR) / (MUY_ALTO - AUTOR);
       return c;
     };
-    // Primera vuelta con lo que ya se sabe; a los mejores se les piden temas y plataformas
-    const orden = (a, b) => b.pts - a.pts || b.x.v - a.x.v;
+    const orden = (a, b) => b.pts - a.pts || b.x.v - a.x.v, comparados = new Set();
+    // Pide temas y plataformas, vuelve a puntuar y deja los que de verdad se relacionan
+    const comparar = async (elegidos, conPalabra = false) => {
+      elegidos.forEach(c => comparados.add(claveT(c.x)));
+      const det = await tmdb(elegidos.map(c => "k." + claveT(c.x)));
+      if(!vigente()) return [];
+      elegidos.forEach((c, n) => {
+        const d = det[n]; if(!d) return;
+        c.x = {...d, w: plataformas(d.w), wa: plataformas(d.wa), corto: esCorto(d)};
+        const ids = new Set(d.k.map(k => k[0]));
+        c.v.forEach((v, i) => { v.temas = [...new Set(temasDe[i].filter(k => ids.has(k[0])).sort((a, b) => enCastellano(b) - enCastellano(a)).map(k => temaEs(k[1])))]; });
+      });
+      // Tus vínculos a mano también suman: si tu fila nombra el título del eje en el motivo o en un tag
+      elegidos.forEach(c => {
+        c.mia = enPlanilla(c.x); if(!c.mia) return;
+        const texto = ` ${normalizeKey(motivoMio(c.mia) + " " + c.mia.tags.join(" "))} `;
+        c.v.forEach((v, i) => { v.propio = [semillas[i].n, semillas[i].o].some(n => n && texto.includes(` ${normalizeKey(n)} `)); });
+      });
+      /* Un único tema suelto no alcanza para relacionar, salvo que el título ya esté en la planilla. Si se buscó una palabra,
+         esa es la segunda coincidencia, siempre que el tema en común con el eje sea otro. */
+      const otroTema = v => conPalabra && v.temas.some(t => !palabras.some(p => p.temas.has(t)));
+      const soloUnTema = c => c.v.every(v => !v.gente.size && !v.saga && !v.af && !v.propio && v.temas.length < 2 && !otroTema(v));
+      return elegidos.map(puntuar).filter(c => c.pts >= 10 && (c.mia || !soloUnTema(c))).map(c => {
+        c.nivel = c.pts >= MUY_ALTO ? 3 : c.pts >= ALTO ? 2 : c.pts >= 17 ? 1 : 0;
+        c.motivos = c.v.map((v, i) => ({con: semillas[i].n, txt: motivo(v)})).filter(m => m.txt);
+        return c;
+      });
+    };
+    // Primera vuelta con lo que ya se sabe; a los mejores se los compara a fondo
     const todos = [...cand.values()].map(puntuar);
     /* Obras del mismo autor: primero las que comparten algo más y después las más conocidas. Quien tiene muchísimas
        no les saca el lugar a los demás autores del título ni a las obras de otros. */
@@ -2018,30 +2172,41 @@ async function buscarRelacionados(){
     const soloTema = todos.filter(c => !c.pts).sort(orden).slice(0, LUGARES.autor + LUGARES.otros + LUGARES.tema - mejores.length);
     const elegidos = [...mejores, ...soloTema];
     avisar(`Comparando ${elegidos.length} títulos…`);
-    const det = await tmdb(elegidos.map(c => "k." + claveT(c.x)));
+    const listos = await comparar(elegidos);
     if(!vigente()) return;
-    elegidos.forEach((c, n) => {
-      const d = det[n]; if(!d) return;
-      c.x = {...d, w: plataformas(d.w), wa: plataformas(d.wa), corto: esCorto(d)};
-      const ids = new Set(d.k.map(k => k[0]));
-      c.v.forEach((v, i) => { v.temas = [...new Set(temasDe[i].filter(k => ids.has(k[0])).sort((a, b) => enCastellano(b) - enCastellano(a)).map(k => temaEs(k[1])))]; });
-    });
-    // Tus vínculos a mano también suman: si tu fila nombra el título del eje en el motivo o en un tag
-    elegidos.forEach(c => {
-      c.mia = enPlanilla(c.x); if(!c.mia) return;
-      const texto = ` ${normalizeKey(motivoMio(c.mia) + " " + c.mia.tags.join(" "))} `;
-      c.v.forEach((v, i) => { v.propio = [semillas[i].n, semillas[i].o].some(n => n && texto.includes(` ${normalizeKey(n)} `)); });
-    });
-    // Un único tema suelto no alcanza para relacionar, salvo que el título ya esté en la planilla
-    const soloUnTema = c => c.v.every(v => !v.gente.size && !v.saga && !v.af && !v.propio && v.temas.length < 2);
-    relacionados = elegidos.map(puntuar).filter(c => c.pts >= 10 && (c.mia || !soloUnTema(c))).map(c => {
-      c.nivel = c.pts >= MUY_ALTO ? 3 : c.pts >= ALTO ? 2 : c.pts >= 17 ? 1 : 0;
-      c.motivos = c.v.map((v, i) => ({con: semillas[i].n, txt: motivo(v)})).filter(m => m.txt);
-      return c;
-    }).sort(orden);
+    relacionados = listos.sort(orden); frecuentes = temasFrecuentes(relacionados);
+    /* Con palabras elegidas se comparan más títulos, para que acotar no deje la lista casi vacía. Tienen que relacionarse
+       con el eje igual que los demás, y sin palabras no se muestran. */
+    const sobrantes = todos.filter(c => c.pts > 0 && !comparados.has(claveT(c.x))).sort(orden), hechas = new Set();
+    ampliar = async () => {
+      const nuevas = palabras.filter(p => !hechas.has(p.n));
+      if(!nuevas.length) return;
+      nuevas.forEach(p => hechas.add(p.n));
+      buscandoMas++; pintarRelacionados();
+      try{
+        const listas = await tmdb(nuevas.map(idsDe).filter(Boolean).flatMap(ids => ["t.m." + ids, "t.t." + ids]));
+        if(!vigente()) return;
+        const con = new Set(listas.flatMap(l => l || []).filter(x => !comparados.has(claveT(x)) && tomar(x, 0)).map(x => cand.get(claveT(x))));
+        const lote = new Set([...[...con].map(puntuar).sort(orden).slice(0, LUGARES_PALABRA.nuevos), ...sobrantes.splice(0, LUGARES_PALABRA.sobrantes)]);
+        const mas = await comparar([...lote].filter(c => !comparados.has(claveT(c.x))), true);
+        if(!vigente()) return;
+        mas.forEach(c => { c.mas = true; });
+        relacionados = [...relacionados, ...mas].sort(orden);
+      }catch(e){ nuevas.forEach(p => hechas.delete(p.n)); }   // queda lo ya encontrado; se reintenta con la próxima palabra
+      finally{ if(vigente()){ buscandoMas--; pintarRelacionados(); } }
+    };
     pintarRelacionados();
     if(!relacionados.length) avisar("TMDB no tiene títulos relacionados con esa selección. Probá con otro o sumá uno más.");
+    else ampliar();
   }catch(e){ if(vigente()) avisar(e.message, true); }
+}
+// Palabras clave de TMDB que corresponden a una palabra, tomadas de los títulos ya consultados: las 10 más repetidas
+function idsDe(p){
+  const n = new Map();
+  memoria.forEach((x, op) => { if(/^[dk]\./.test(op)) x.k.forEach(([id, en]) => {
+    if([...temasDeClave(en)].some(t => p.temas.has(t)) || p.claves.has(en.toLowerCase()) || (p.suelta && ` ${normalizeKey(en)}`.includes(" " + p.suelta))) n.set(id, (n.get(id) || 0) + 1);
+  }); });
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]).sort((a, b) => a - b).join("-");
 }
 // JustWatch lista aparte el mismo servicio contratado dentro de Prime Video o Apple TV: se muestra una sola vez
 function plataformas(l){
@@ -2063,29 +2228,95 @@ function motivo(v){
 /* ---- Resultados ---- */
 const NIVELES = [["Medio", "#b8ae9c"], ["Medio-alto", "#d6a94a"], ["Alto", "#a9c25a"], ["Muy alto", "#6fc276"]];
 el("dOrden").addEventListener("change", pintarRelacionados);
+const coincide = (r, p) => porque(r, p) !== null;
+const cuantos = (t, l) => { const p = palabraDe(t); return l.filter(r => coincide(r, p)).length; };
+function temasFrecuentes(l){   // los que más se repiten, sin los que tienen todos: esos no acotan nada
+  const n = new Map();
+  l.forEach(r => new Set((r.x.k || []).filter(k => !TEMAS_FUERA.test(k[1]) && !TEMAS_VAGOS.has(k[1].toLowerCase())).flatMap(k => [...temasDeClave(k[1])])).forEach(t => n.set(t, (n.get(t) || 0) + 1)));
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([t]) => [t, cuantos(t, l)]).filter(x => x[1] > 1 && x[1] < l.length)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es")).slice(0, 12);
+}
+// Sin temas ni sinopsis en TMDB no se puede saber si un título coincide: se avisa en vez de descartarlo callado
+const sinDatos = r => !(r.x.k || []).length && !r.x.s && !r.mas && !palabras.some(p => coincide(r, p));
+const elegida = t => palabras.some(p => p.n === palabraDe(t).n);
+function cambiarPalabras(l){
+  palabras = l; pintarRelacionados();   // lo ya encontrado se acota al instante
+  if(ampliar) ampliar();
+}
+const alternarPalabra = t => cambiarPalabras(elegida(t) ? palabras.filter(p => p.n !== palabraDe(t).n) : [...palabras, palabraDe(t)]);
+function agregarPalabras(texto){
+  const partes = texto.split(/[,;]/).map(t => t.trim()).flatMap(t => {   // «drogas armas» son dos palabras; «guerra civil», una
+    const w = t.split(/\s+/);
+    return w.length > 1 && !palabraDe(t).temas.size && w.every(x => palabraDe(x).temas.size) ? w : [t];
+  }).filter(t => normalizeKey(t).length > 2 && !elegida(t));
+  if(partes.length) cambiarPalabras([...palabras, ...new Set(partes.map(palabraDe))]);
+}
+function pintarPalabras(){
+  el("dAcotar").hidden = !eje.length; el("dPalVer").hidden = true;
+  el("dPalLimpiar").hidden = !palabras.length;
+  const s = el("dPalSel"), f = el("dPalFrec"); s.innerHTML = f.innerHTML = "";
+  palabras.forEach(p => { const b = chip(p.txt + " ✕", true, () => alternarPalabra(p.txt)); b.setAttribute("aria-label", "Quitar " + p.txt); s.appendChild(b); });
+  frecuentes.forEach(([t, n]) => f.appendChild(chip(`${t} (${n})`, elegida(t), () => alternarPalabra(t))));
+  el("dPalFrecFila").hidden = !frecuentes.length;
+}
+function sugerirPalabras(){
+  const c = el("dPalSug"), v = el("dPalInput").value.trim(), n = normalizeKey(v), base = relacionados.filter(r => !r.mas);
+  c.innerHTML = ""; el("dPalBorrar").hidden = !v;
+  if(n.length < 2) return;
+  const empieza = t => ` ${normalizeKey(t)}`.includes(" " + n);
+  const porNombre = NOMBRES.filter(x => empieza(x.t)).sort((a, b) => b.n.startsWith(n) - a.n.startsWith(n) || a.n.length - b.n.length).map(x => x.t);
+  const porSinonimo = NOMBRES.filter(x => !porNombre.includes(x.t)).map(x => x.otras.find(empieza)).filter(Boolean);
+  const l = [...porNombre, ...porSinonimo].slice(0, 10);
+  if(n.length > 2 && !l.some(t => normalizeKey(t) === n)) l.push(v);   // también vale una palabra que no está entre los temas
+  l.forEach(t => c.appendChild(chip(base.length ? `${palabraDe(t).txt} (${cuantos(t, base)})` : palabraDe(t).txt, elegida(t), () => { limpiarEntrada(); alternarPalabra(t); })));
+}
+function limpiarEntrada(){ el("dPalInput").value = ""; sugerirPalabras(); }
+el("dPalInput").addEventListener("input", () => {
+  const i = el("dPalInput"), corte = Math.max(i.value.lastIndexOf(","), i.value.lastIndexOf(";"));
+  if(corte >= 0){ const listas = i.value.slice(0, corte); i.value = i.value.slice(corte + 1).trimStart(); agregarPalabras(listas); }
+  sugerirPalabras();
+});
+el("dPalInput").addEventListener("keydown", e => {
+  if(e.key === "Enter"){ e.preventDefault(); const t = el("dPalInput").value; limpiarEntrada(); agregarPalabras(t); }
+  else if(e.key === "Escape") limpiarEntrada();
+});
+el("dPalBorrar").onclick = () => { limpiarEntrada(); el("dPalInput").focus(); };
+el("dPalLimpiar").onclick = () => cambiarPalabras([]);
+el("dPalVer").onclick = () => el("dStatus").scrollIntoView();
+
 function pintarRelacionados(){
+  pintarPalabras();
   const c = el("dRes"), hay = relacionados.length > 0;
   c.innerHTML = ""; el("dFiltros").hidden = !hay; el("dOrdenFila").hidden = !hay;
   if(!hay) return;
   const alternar = (s, v) => () => { s.has(v) ? s.delete(v) : s.add(v); pintarRelacionados(); };
-  const cuenta = {}; relacionados.forEach(r => (r.x.w || []).forEach(w => { cuenta[w] = (cuenta[w] || 0) + 1; }));
+  const dudosos = palabras.length ? relacionados.filter(sinDatos) : [];
+  const universo = relacionados.filter(r => palabras.length ? palabras.some(p => coincide(r, p)) || (conSinDatos && dudosos.includes(r)) : !r.mas);
+  const cuenta = {}; universo.forEach(r => (r.x.w || []).forEach(w => { cuenta[w] = (cuenta[w] || 0) + 1; }));
+  dPlat.forEach(w => { cuenta[w] = cuenta[w] || 0; });   // una plataforma elegida se tiene que poder quitar
   const plats = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a] || a.localeCompare(b, "es"));
   const fp = el("dPlat"); fp.innerHTML = "";
   plats.forEach(p => fp.appendChild(chip(`${p} (${cuenta[p]})`, dPlat.has(p), alternar(dPlat, p))));
   if(!plats.length) fp.textContent = "Sin datos de plataformas para estos títulos.";
   const ft = el("dTipo"); ft.innerHTML = "";
   [["m", "Películas"], ["t", "Series"]].forEach(([k, n]) => ft.appendChild(chip(n, dTipo.has(k), alternar(dTipo, k))));
-  const cortos = relacionados.filter(x => x.x.corto).length;
+  const cortos = universo.filter(x => x.x.corto).length;
   if(cortos) ft.appendChild(chip(`Ocultar cortos (${cortos})`, sinCortos, () => { sinCortos = !sinCortos; guardar("cinemateca_sin_cortos", sinCortos); pintarRelacionados(); }));
+  if(dudosos.length) ft.appendChild(chip(`Sumar los que no tienen datos (${dudosos.length})`, conSinDatos, () => { conSinDatos = !conSinDatos; pintarRelacionados(); }));
   ft.appendChild(chip("Ocultar lo que ya está en mi planilla", soloNuevos, () => { soloNuevos = !soloNuevos; pintarRelacionados(); }));
 
   const o = el("dOrden").value;
   const cmp = {puntaje: (a, b) => b.x.p - a.x.p, anio_desc: (a, b) => (+b.x.a || 0) - (+a.x.a || 0), anio_asc: (a, b) => (+a.x.a || 9999) - (+b.x.a || 9999),
     titulo: (a, b) => titleSortKey(a.x.n).localeCompare(titleSortKey(b.x.n), "es")}[o];
-  let v = relacionados.filter(r => (!dPlat.size || (r.x.w || []).some(w => dPlat.has(w))) && (!dTipo.size || dTipo.has(r.x.t)) && !(soloNuevos && r.mia) && !(sinCortos && r.x.corto));
+  let v = universo.filter(r => (!dPlat.size || (r.x.w || []).some(w => dPlat.has(w))) && (!dTipo.size || dTipo.has(r.x.t)) && !(soloNuevos && r.mia) && !(sinCortos && r.x.corto));
   if(cmp) v = [...v].sort(cmp);
-  avisar(v.length === relacionados.length ? `${v.length} títulos relacionados` : `${v.length} de ${relacionados.length} títulos relacionados`);
-  if(!v.length) c.innerHTML = '<div class="empty">Ningún título cumple esos filtros. Quitá alguno para ver más.</div>';
+  else if(palabras.length > 1){ const n = r => palabras.filter(p => coincide(r, p)).length; v = [...v].sort((a, b) => b.nivel - a.nivel || n(b) - n(a) || b.pts - a.pts); }   // en cada nivel, primero los que coinciden con más palabras
+  const total = universo.length, que = palabras.length ? ` que ${total === 1 ? "coincide" : "coinciden"} con ${palabras.length > 1 ? "tus palabras" : `«${palabras[0].txt}»`}` : "";
+  const nd = dudosos.length, aparte = !nd || buscandoMas ? "" : conSinDatos ? ` (${nd} sin datos para saberlo)` : `. ${nd === 1 ? "Otro no tiene" : `Otros ${nd} no tienen`} temas ni sinopsis en TMDB para saberlo`;
+  avisar((v.length === total ? "" : `${v.length} de `) + `${total} ${total === 1 ? "título relacionado" : "títulos relacionados"}${que}${buscandoMas ? ". Buscando más…" : aparte}`);
+  el("dPalVer").hidden = !palabras.length || !v.length;   // en el celular los resultados quedan más abajo: acá se ve cuántos hay
+  el("dPalVer").textContent = `Ver ${v.length === 1 ? "el título" : `los ${v.length} títulos`} ↓`;
+  if(!v.length) c.innerHTML = `<div class="empty">${total || !palabras.length ? "Ningún título cumple esos filtros. Quitá alguno para ver más." : buscandoMas ? "Ninguno de los que ya encontré coincide. Busco otros…" : "Ningún título relacionado coincide. Probá con otra palabra o con uno de los temas frecuentes."}</div>`;
   v.forEach(r => {
     const x = r.x, card = document.createElement("div"), [nv, color] = NIVELES[r.nivel];
     card.className = "card"; card.tabIndex = 0; card.setAttribute("role", "button"); card.setAttribute("aria-label", "Ver ficha de " + x.n);
@@ -2100,7 +2331,11 @@ function pintarRelacionados(){
     c.appendChild(card);
   });
 }
-const motivosHtml = r => r.motivos.map(m => `<p class="d-motivo"><b>Con ${escapeHtml(m.con)}:</b> ${escapeHtml(m.txt)}.</p>`).join("");
+const motivosHtml = r => r.motivos.map(m => `<p class="d-motivo"><b>Con ${escapeHtml(m.con)}:</b> ${escapeHtml(m.txt)}.</p>`).join("") + palabrasHtml(r);
+function palabrasHtml(r){
+  const l = palabras.map(p => [p.txt, porque(r, p)]).filter(x => x[1] !== null).map(([t, d]) => t + (d ? ` (${d})` : ""));
+  return l.length ? `<p class="d-motivo"><b>Por tus palabras:</b> ${escapeHtml(lista(l))}.</p>` : "";
+}
 function abrirRelacionado(r){
   const x = r.x, campo = (k, v) => v ? `<div class="field"><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>` : "";
   const mio = r.mia ? motivoMio(r.mia) : "";
