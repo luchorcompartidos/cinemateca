@@ -1,7 +1,23 @@
 # Cinemateca
 
-Buscador del catálogo de películas y series, con filtros por plataforma, tipo y tags.
+Buscador de películas y series: descubre títulos relacionados con tus favoritos y busca en tu propio catálogo.
 
 App: https://luchorcompartidos.github.io/cinemateca/
 
-Los datos salen de una planilla de Google publicada como CSV. Antes vivía en `luchorcompartidos/NuevaPagina`.
+- **Descubrir** (por defecto): elegís uno o varios títulos y busca relacionados en TMDB, con el nivel y el motivo del vínculo.
+- **Mi planilla**: el catálogo propio, desde una planilla de Google publicada como CSV.
+
+La versión anterior, solo con planilla, sigue en `luchorcompartidos/NuevaPagina`.
+
+## Conectar con TMDB
+
+La clave queda en tu cuenta de Google y nunca llega al navegador.
+
+1. En [script.google.com](https://script.google.com), **Nuevo proyecto**: borrá lo que trae y pegá [`apps-script/Codigo.gs`](apps-script/Codigo.gs). Guardá.
+2. **Configuración del proyecto ⚙️ → Propiedades del script → Agregar propiedad**: `CLAVE_TMDB`, con tu clave como valor.
+3. **Implementar → Nueva implementación → ⚙️ → Aplicación web**, con *Ejecutar como: Yo* y *Quién tiene acceso: Cualquier usuario*. Autorizá y copiá la URL que termina en `/exec`.
+4. En la app, **Descubrir** → pegá la URL → **Probar y guardar**.
+
+## Créditos
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Plataformas: datos de JustWatch.

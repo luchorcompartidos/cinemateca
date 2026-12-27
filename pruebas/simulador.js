@@ -1,0 +1,48 @@
+// Corre apps-script/Codigo.gs de verdad contra un TMDB inventado (los ids y votos son de prueba) y sirve la app.
+const fs=require("fs"),vm=require("vm"),http=require("http"),path=require("path"),raiz=path.join(__dirname,"..");
+const M=(id,n,a,o={})=>({id,title:n,original_title:o.o||n,release_date:a+"-01-01",poster_path:null,genre_ids:o.g||[80,18],vote_count:o.v||900,vote_average:7.5,media_type:"movie"});
+const T=(id,n,a,o={})=>({id,name:n,original_name:o.o||n,first_air_date:a+"-01-01",poster_path:null,genre_ids:o.g||[80,18],vote_count:o.v||900,vote_average:8.4,media_type:"tv"});
+const BB=T(1396,"Breaking Bad",2008),BCS=T(60059,"Better Call Saul",2015),PLU=T(225171,"Pluribus",2025,{g:[18,10765]}),MAL=T(2004,"Malcolm",2000,{o:"Malcolm in the Middle",g:[35]}),OZ=T(69740,"Ozark",2017),SOP=T(1398,"Los Soprano",1999,{o:"The Sopranos"}),TALK=T(9001,"Late Show",2015,{g:[10767]});
+const CAM=M(559969,"El Camino: Una película de Breaking Bad",2019,{o:"El Camino: A Breaking Bad Movie"}),SIC=M(273481,"Sicario",2015),DRV=M(64690,"Drive",2011),MAT=M(603,"Matrix",1999,{o:"The Matrix",g:[28,878]}),MAT2=M(604,"Matrix recargado",2003,{g:[28,878]});
+const todos=[BB,BCS,PLU,MAL,OZ,SOP,CAM,SIC,DRV,MAT,MAT2,TALK];
+const KW={1396:[[1,"drug cartel"],[2,"new mexico"],[3,"anti hero"],[9,"aftercreditsstinger"]],60059:[[4,"lawyer"],[1,"drug cartel"],[2,"new mexico"]],559969:[[2,"new mexico"],[9,"aftercreditsstinger"]],273481:[[1,"drug cartel"]],69740:[[5,"money laundering"],[1,"drug cartel"],[3,"anti hero"]],1398:[[6,"mafia"],[3,"anti hero"]]};
+const W={1396:["Netflix"],60059:["Netflix"],225171:["Apple TV+"],69740:["Netflix"],1398:["HBO Max"]};
+const G=[67,"Vince Gilligan"],GO=[68,"Peter Gould"],CR=[17419,"Bryan Cranston"],PA=[84497,"Aaron Paul"],OD=[59410,"Bob Odenkirk"],SE=[1215572,"Rhea Seehorn"];
+const D={1396:{created_by:[{id:67,name:G[1]}],cast:[CR,PA,OD],crew:[]},60059:{created_by:[{id:67,name:G[1]},{id:68,name:GO[1]}],cast:[OD,SE],crew:[]},603:{belongs_to_collection:{id:2344,name:"Matrix - Colección"},cast:[[6384,"Keanu Reeves"]],crew:[{id:9340,name:"Lana Wachowski",job:"Director"}]}};
+const cr=(x,r)=>({...x,...r});
+const P={67:{cast:[],crew:[cr(BB,{job:"Creator",episode_count:62}),cr(BCS,{job:"Creator",episode_count:63}),cr(PLU,{job:"Creator",episode_count:9}),cr(CAM,{job:"Director"})]},
+ 68:{cast:[],crew:[cr(BCS,{job:"Creator",episode_count:63}),cr(BB,{job:"Writer",episode_count:10})]},
+ 17419:{cast:[cr(BB,{character:"Walter White",episode_count:62}),cr(MAL,{character:"Hal",episode_count:151}),cr(DRV,{character:"Shannon"}),cr(CAM,{character:"Walter White"}),cr(TALK,{character:"Self",episode_count:20})],crew:[]},
+ 84497:{cast:[cr(BB,{character:"Jesse",episode_count:62}),cr(CAM,{character:"Jesse"})],crew:[]},59410:{cast:[cr(BB,{character:"Saul",episode_count:43}),cr(BCS,{character:"Jimmy",episode_count:63})],crew:[]},
+ 1215572:{cast:[cr(BCS,{character:"Kim",episode_count:61}),cr(PLU,{character:"Carol",episode_count:9})],crew:[]},6384:{cast:[cr(MAT2,{character:"Neo"})],crew:[]},9340:{cast:[],crew:[cr(MAT2,{job:"Director"})]}};
+const sinTipo=x=>{const{media_type,...y}=x;return y;};
+let llamadas=0,falla429=1;
+function tmdb(url,h){
+  llamadas++; const u=new URL(url),r=u.pathname.slice(2),q=u.searchParams;
+  if(q.get("api_key")!=="0123456789abcdef0123456789abcdef"&&h.Authorization!=="Bearer "+"x".repeat(200))return[401,{}];
+  if(r==="/configuration")return[200,{}];
+  if(r==="/search/multi"){const t=q.get("query").toLowerCase();return[200,{results:[{id:1,name:"Alguien",media_type:"person"},...todos.filter(x=>((x.title||x.name)+(x.original_title||x.original_name)).toLowerCase().includes(t))]}];}
+  let m;
+  if(m=r.match(/^\/person\/(\d+)\/combined_credits$/)){ if(m[1]==="67"&&falla429-->0)return[429,{}]; return P[m[1]]?[200,P[m[1]]]:[404,{}]; }
+  if(r==="/collection/2344")return[200,{name:"Matrix - Colección",parts:[MAT,MAT2]}];
+  if(m=r.match(/^\/discover\/(movie|tv)$/)){const k=q.get("with_keywords").split("|").map(Number);return[200,{results:todos.filter(x=>(x.media_type===m[1])&&(KW[x.id]||[]).some(y=>k.includes(y[0]))).map(sinTipo)}];}
+  if(m=r.match(/^\/(movie|tv)\/(\d+)$/)){
+    const x=todos.find(y=>y.media_type===m[1]&&y.id==m[2]);if(!x)return[404,{}];
+    const d=D[x.id]||{},k=(KW[x.id]||[]).map(([id,name])=>({id,name})),{genre_ids,...b}=sinTipo(x);
+    const c={cast:(d.cast||[]).map(([id,name])=>({id,name})),crew:d.crew||[]};
+    const rec={1396:[BCS,OZ,SOP],60059:[BB,OZ],603:[MAT2]}[x.id]||[];
+    return[200,{...b,overview:"Sinopsis de prueba <b>x</b>.",genres:genre_ids.map(id=>({id,name:"Género "+id})),keywords:m[1]==="tv"?{results:k}:{keywords:k},created_by:d.created_by||[],belongs_to_collection:d.belongs_to_collection||null,
+      credits:m[1]==="movie"?c:undefined,aggregate_credits:m[1]==="tv"?c:undefined,recommendations:{results:rec},similar:{results:[]},"watch/providers":{results:{AR:{flatrate:(W[x.id]||[]).map(provider_name=>({provider_name}))},US:{flatrate:[{provider_name:"Hulu"}]}}}}];
+  }
+  return[404,{}];
+}
+const guardado={},ctx={PropertiesService:{getScriptProperties:()=>({getProperty:()=>process.env.CLAVE||"0123456789abcdef0123456789abcdef"})},
+ CacheService:{getScriptCache:()=>({getAll:k=>Object.fromEntries(k.filter(x=>guardado[x]).map(x=>[x,guardado[x]])),put:(k,v)=>{if(k.length>250)throw 1;guardado[k]=v;}})},
+ Utilities:{sleep(){}},ContentService:{MimeType:{JSON:1},createTextOutput:t=>({setMimeType:()=>t})},
+ UrlFetchApp:{fetchAll:l=>l.map(x=>{const[c,j]=tmdb(x.url,x.headers);return{getResponseCode:()=>c,getContentText:()=>JSON.stringify(j)};})}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(raiz,"apps-script/Codigo.gs"),"utf8"),ctx);
+const gas=q=>ctx.doGet({parameter:q===null?{}:{q}});
+module.exports={gas,llamadas:()=>llamadas};
+if(require.main===module)http.createServer((q,r)=>{const u=new URL(q.url,"http://x");
+  if(u.pathname==="/gas"){r.setHeader("content-type","application/json");return r.end(gas(u.searchParams.get("q")));}
+  r.setHeader("content-type","text/html; charset=utf-8");r.end(fs.readFileSync(path.join(raiz,"index.html")));}).listen(8765);
