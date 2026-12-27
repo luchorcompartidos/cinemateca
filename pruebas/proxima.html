@@ -1704,21 +1704,27 @@ async function relacionadosDe(m){   // botón de la ficha de la planilla
 }
 
 /* ---- Cálculo del vínculo: todo con reglas, sin IA ---- */
-const AUTORIA = {Director: "dirección", Screenplay: "guion", Writer: "guion", Creator: "creación", Novel: "libro original", Story: "historia", "Original Story": "historia",
-  Teleplay: "guion", "Co-Writer": "guion", Book: "libro original", "Short Story": "relato original", "Comic Book": "historieta original", "Graphic Novel": "historieta original", "Theatre Play": "obra original"};
-const ordenRol = rol => (["dirección", "creación", "guion"].indexOf(rol) + 1) || 9;   // si alguien tuvo varios roles, cuál se muestra
+const AUTORIA = {Director: "dirección", "Co-Director": "dirección", "Special Guest Director": "dirección", Creator: "creación", Screenplay: "guion", Writer: "guion", Teleplay: "guion", "Co-Writer": "guion",
+  Novel: "libro original", Book: "libro original", "Short Story": "relato original", "Comic Book": "historieta original", "Graphic Novel": "historieta original", "Theatre Play": "obra original", Story: "historia", "Original Story": "historia"};
+const ROLES = ["dirección", "creación", "guion"];   // si alguien tuvo varios roles, cuál se muestra
+// Autoría plena: creó la serie, o escribió y dirigió la película
+const autoriaPlena = (t, roles) => t === "t" ? roles.has("creación") : roles.has("dirección") && roles.has("guion");
 const CORTO = 263548;   // palabra clave «short film» de TMDB, que no tiene un género para los cortos
 const esCorto = x => x.t === "m" && (x.k || []).some(k => k[0] === CORTO || /^(animated |live action )?short( film)?$/i.test(k[1]));
-const LUGARES = 48, LUGARES_AUTOR = 32;   // cuántos se comparan a fondo, y cuántos como máximo del mismo autor
+/* Niveles, calibrados con la planilla (pruebas/calibrar.html). Compartir autor ya es «Alto»: con solo eso se llega a PISO_AUTOR,
+   y las demás coincidencias (saga, temas, elenco, recomendación de TMDB) lo suben hasta «Muy alto». */
+const ALTO = 31, MUY_ALTO = 46, AUTOR = 22, AUTOR_PLENO = 39, PISO_AUTOR = 34;
+const LUGARES = 48, LUGARES_AUTOR = 32;   // cuántos títulos se comparan a fondo, y cuántos como máximo del mismo autor
 const GENEROS_FUERA = new Set([10767, 10763, 10764]);   // entrevistas, noticias y realities
 const TEMAS_FUERA = /stinger|^(based on|sequel|prequel|remake|miniseries|spin off|woman director|duringcredits|aftercredits|black and white|live action)/i;
 // Palabras de tono que TMDB le pone a cualquier título: no dicen de qué trata
-const TEMAS_VAGOS = new Set("dark,thriller,drama,comedy,audacious,tragedy,suspense,suspenseful,intense,dramatic,serious,bold,provocative,complex,cautionary,ambiguous,admiring,amused,absurd,angry,anxious,assertive,awestruck,baffled,bewildered,bitter,bittersweet,brisk,calm,candid,cheerful,clinical,comforting,compassionate,critical,cruel,cynical,defiant,desperate,didactic,disdainful,disheartening,distressing,earnest,enchant,euphoric,excited,exhilarated,farcical,foreboding,forceful,frantic,frustrated,gentle,ghoulish,gloomy,grand,hilarious,hopeful,hopeless,horrified,incredulous,informative,inspirational,introspective,ironic,joyful,joyous,lighthearted,loving,macabre,matter of fact,mean spirited,melodramatic,mysterious,nostalgic,ominous,optimistic,pessimistic,philosophical,playful,pretentious,powerful,reflective,romantic,sardonic,sentimental,shocking,shameful,sinister,skeptical,somber,sympathetic,tense,urgent,vibrant,vindictive,whimsical,wistful,witty,zealous".split(","));
+const TEMAS_VAGOS = new Set("dark,thriller,drama,comedy,audacious,tragedy,suspense,suspenseful,intense,dramatic,serious,bold,provocative,complex,cautionary,ambiguous,admiring,amused,absurd,angry,anxious,assertive,awestruck,baffled,bewildered,bitter,bittersweet,brisk,calm,candid,cheerful,clinical,comforting,compassionate,critical,cruel,cynical,defiant,desperate,didactic,disdainful,disheartening,distressing,earnest,enchant,euphoric,excited,exhilarated,farcical,foreboding,forceful,frantic,frustrated,gentle,ghoulish,gloomy,grand,hilarious,hopeful,hopeless,horrified,incredulous,informative,inspirational,introspective,ironic,joyful,joyous,lighthearted,loving,macabre,matter of fact,mean spirited,melodramatic,mysterious,nostalgic,ominous,optimistic,pessimistic,philosophical,playful,pretentious,powerful,reflective,romantic,sardonic,sentimental,shocking,shameful,sinister,skeptical,somber,sympathetic,tense,urgent,vibrant,vindictive,whimsical,wistful,witty,zealous,accusatory,acerbic,adoring,aggressive,ambivalent,animated,apathetic,apologetic,appreciative,ardent,arrogant,belligerent,benevolent,blunt,callous,casual,cautious,celebratory,challenging,comic,commanding,conceited,condescending,confident,confrontational,contemptuous,conversational,curious,defensive,demeaning,depressing,derisive,detached,dignified,diplomatic,direct,disapproving,disgusted,disturbed,docile,dreary,eager,egotistical,embarrassed,empathetic,encouraging,enthusiastic,evasive,exuberant,faithful,familiar,flippant,formal,frank,frightened,gleeful,grateful,grim,harsh,haughty,hostile,humorous,hypocritical,hysterical,impartial,impassioned,indifferent,indignant,inflammatory,intimate,irreverent,jovial,judgmental,kind,malicious,melancholy,mischievous,mocking,morbid,nasty,negative,nervous,objective,outraged,outspoken,pathetic,patronizing,pensive,persuasive,pragmatic,psychological,questioning,regretful,relaxed,resentful,resigned,restrained,reverent,righteous,sad,sarcastic,scathing,scornful,sensationalistic,sincere,solemn,spiteful,stern,straightforward,thoughtful,thrilling,tragic,uneasy,wry,wonder,character study,voiceover,voice over narration,voice-over,one word title,narration".split(","));
 // Temas en castellano: traducción=palabras clave de TMDB (varias por tema, separadas por |)
 const TEMAS_ES = new Map(`abogados=attorney|criminal lawyer|defense attorney|district attorney|female lawyer|law|law firm|lawyer|legal thriller|prosecutor|public defender; aborto=abortion
 absurdo=absurd humor|absurdism|absurdist|absurdity|kafkaesque|theatre of the absurd; abuso infantil=child abuse|child sexual abuse|pedophile|pedophilia; accidente aéreo=airplane accident|airplane crash|plane crash
 accidente de auto=car accident|car crash|drunk driving|hit and run|hit-and-run; accidentes=accident|accidental death|accidental killing; acoso=harassment|sexual harassment|stalker|stalking
-activismo=activism|activist|protest|social justice; actores=actor|actors; actrices=actress; adicciones=addiction|alcoholism|drug addiction
+activismo=activism|activist|protest|social justice; actores=actor|actors; actrices=actress
+adicciones=addict|addiction|alcohol abuse|alcoholic|alcoholism|drug addict|drug addiction|recovering addict|rehab|rehabilitation|substance abuse
 adolescencia=adolescence|high school student|juvenile delinquent|puberty|rebellious youth|teen angst|teen comedy|teen drama|teen movie|teenage boy|teenage girl|teenage life|teenage rebellion|teenager|teenagers|youth
 adopción=adopted child|adoption|adoptive father|foster child|foster family|foster home
 aislamiento=claustrophobia|claustrophobic|confined|confinement|isolated house|isolation|locked room|remote location|trapped|trapped in a building; ajedrez=chess|chess player; Alaska=alaska
@@ -1738,25 +1744,26 @@ años 2000=2000s; años 30=1930s|great depression; años 40=1940s|post world war
 barcos=boat|cruise ship|ocean liner|sailing|sailor|sea voyage|ship|yacht; biografía=biography|biopic|historical figure; bosque=forest; Boston=boston|boston, massachusetts; boxeo=boxer|boxing|boxing match; brujería=witch|witchcraft
 bucle temporal=time loop; budismo=buddhism|buddhist
 búsqueda personal=finding yourself|personal growth|search for identity|self acceptance|self discovery|self-destruction|self-destructive|self-discovery|soul searching|spiritual journey
-cabaña en el bosque=cabin|cabin in the woods|in the woods|woods; cambio climático=climate change|ecology|environment|environmental disaster|global warming|pollution; campamento=camping|summer camp
-Canadá=canada|montreal, canada|toronto, canada|vancouver, canada; canibalismo=cannibal|cannibalism; cartas y diarios=diary|letter; cartel narco=cartel|drug cartel|mexican cartel; casa embrujada=haunted house
-casamientos=bride|honeymoon|wedding|wedding party; casos sin resolver=cold case|unsolved murder|unsolved mystery; celos=jealous|jealous husband|jealousy|possessiveness; Chernóbil=chernobyl; Chicago=chicago|chicago, illinois
-China=beijing, china|china|chinese|hong kong|shanghai, china; CIA=cia; ciberpunk=cyberpunk; ciencia=biology|inventor|mathematician|mathematics|physicist|physics|quantum mechanics|science|scientific study
-científico loco=mad scientist; científicos=anthropologist|archaeologist|archaeology|archeology|biologist|chemist|paleontologist|researcher|scientist
-cine de culto=b movie|b-movie|cult classic|cult film|exploitation|giallo|grindhouse|midnight movie; cine experimental=abstract|art house|arthouse|avant garde|avant-garde|experimental|experimental film|video art
-cine mudo=silent film|silent movie; cine negro=film noir; clones=clone|cloning|human cloning; clubes nocturnos=bar|night club|nightclub|nightlife|pub|strip club|stripper; cocaína=cocaine
-codicia=capitalism|consumerism|greed|materialism; Colombia=bogotá, colombia|cali cartel|colombia|medellin cartel|medellin, colombia|medellín cartel|pablo escobar
-colonialismo=british empire|colonialism|colonization|conquistador|imperialism; coma=coma; comedia negra=black comedy|black humor|dark comedy|dark humor; comedia romántica=rom-com|romantic comedy|romcom
-comediantes=comedian|sketch comedy|stand up comedy|stand-up comedian|stand-up comedy; competencias=championship|competition|contest|tournament; conflictos laborales=factory worker|labor strike|labor union|strike
-confusión de identidad=body swap|identity swap|mistaken identity; conspiración=conspiracy|conspiracy theory|conspiracy thriller; contrabando=smuggler|smuggling; control mental=brainwashing|hypnosis|mind control
-Corea del Sur=korea|north korea|seoul, south korea|south korea; corporaciones=corporate conspiracy|corporate corruption|corporate greed|corporation|evil corporation|megacorporation; corrupción=corruption
-corrupción policial=corrupt cop|corrupt police|dirty cop|police corruption; cowboys=american west|cowboy|frontier|gunfight|modern-day western|old west|outlaws|ranch|rancher|spaghetti western|wild west; criaturas=creature
-crimen organizado=organized crime; crimen pasional=crime of passion; crisis de identidad=identity crisis; crisis de la mediana edad=mid-life crisis|middle age|midlife crisis; crisis de pareja=break-up|marital problem|marriage crisis
-crímenes reales=true crime; crítica social=allegory|critique of capitalism|metaphor|social commentary|social criticism|social drama|social issues|symbolism; cuentos de hadas=fairy|fairy tale|magical world
-culpa=guilt|guilty conscience|remorse; cárcel=inmate|jail|maximum security prison|penitentiary|prison|prison guard|prison life|prisoner|women's prison; cíborgs=cyborg|humanoid|humanoid robot
-danza=ballerina|ballet|choreographer|dance|dancer|dancing; delincuencia=crime; delincuentes=criminal; delirios=delusion|delusional|delusions; demencia=alzheimer|alzheimer's disease|dementia; demonios=demon
+cabaña en el bosque=cabin|cabin in the woods|in the woods|woods; cafeterías=café|coffee shop|diner; California=california; cambio climático=climate change|ecology|environment|environmental disaster|global warming|pollution
+campamento=camping|summer camp; Canadá=canada|montreal, canada|toronto, canada|vancouver, canada; canibalismo=cannibal|cannibalism; cartas y diarios=diary|letter; cartel narco=cartel|drug cartel|mexican cartel
+casa embrujada=haunted house; casamientos=bride|honeymoon|wedding|wedding party; casos sin resolver=cold case|unsolved murder|unsolved mystery; caída en desgracia=downfall|downward spiral|fall from grace
+celos=jealous|jealous husband|jealousy|possessiveness; Chernóbil=chernobyl; Chicago=chicago|chicago, illinois; China=beijing, china|china|chinese|hong kong|shanghai, china; CIA=central intelligence agency (cia)|cia|cia agent
+ciberpunk=cyberpunk; ciencia=biology|inventor|mathematician|mathematics|physicist|physics|quantum mechanics|science|scientific study; científico loco=mad scientist
+científicos=anthropologist|archaeologist|archaeology|archeology|biologist|chemist|paleontologist|researcher|scientist; cine de culto=b movie|b-movie|cult classic|cult film|exploitation|giallo|grindhouse|midnight movie
+cine experimental=abstract|art house|arthouse|avant garde|avant-garde|experimental|experimental film|video art; cine mudo=silent film|silent movie; cine negro=film noir; clones=clone|cloning|human cloning
+clubes nocturnos=bar|night club|nightclub|nightlife|pub|strip club|stripper; cocaína=cocaine; codicia=capitalism|consumerism|greed|materialism
+Colombia=bogotá, colombia|cali cartel|colombia|medellin cartel|medellin, colombia|medellín cartel|pablo escobar; colonialismo=british empire|colonialism|colonization|conquistador|imperialism; coma=coma
+comedia negra=black comedy|black humor|dark comedy|dark humor; comedia romántica=rom-com|romantic comedy|romcom; comediantes=comedian|sketch comedy|stand up comedy|stand-up comedian|stand-up comedy
+competencias=championship|competition|contest|tournament; conflictos laborales=factory worker|labor strike|labor union|strike; confusión de identidad=body swap|identity swap|mistaken identity
+conspiración=conspiracy|conspiracy theory|conspiracy thriller; contrabando=smuggler|smuggling; control mental=brainwashing|hypnosis|mind control; Corea del Sur=korea|north korea|seoul, south korea|south korea
+corporaciones=corporate conspiracy|corporate corruption|corporate greed|corporation|evil corporation|megacorporation; corrupción=corruption; corrupción policial=corrupt cop|corrupt police|dirty cop|police corruption
+cowboys=american west|cowboy|frontier|gunfight|modern-day western|old west|outlaws|ranch|rancher|spaghetti western|wild west; criaturas=creature; crimen organizado=organized crime; crimen pasional=crime of passion
+crisis de identidad=identity crisis; crisis de la mediana edad=mid-life crisis|middle age|midlife crisis; crisis de pareja=break-up|marital problem|marriage crisis; crímenes reales=true crime
+crítica social=allegory|critique of capitalism|metaphor|social commentary|social criticism|social drama|social issues|symbolism; cuentos de hadas=fairy|fairy tale|magical world; culpa=guilt|guilty conscience|remorse
+cárcel=inmate|jail|maximum security prison|penitentiary|prison|prison guard|prison life|prisoner|women's prison; cíborgs=cyborg|humanoid|humanoid robot; danza=ballerina|ballet|choreographer|dance|dancer|dancing; delincuencia=crime
+delincuentes=criminal; delirios=delusion|delusional|delusions; demencia=alzheimer|alzheimer's disease|dementia; demonios=demon
 deportes=american football|athlete|baseball|basketball|coach|cycling|golf|gymnastics|ice hockey|marathon|mountain climbing|olympic games|skateboarding|skiing|sport|sports|sports team|sportsmanship|surfer|surfing|swimming|tennis
-depresión=depression; derechos civiles=civil rights|civil rights movement; derechos humanos=human rights; desapariciones=disappearance
+depresión=depression; derechos civiles=civil rights|civil rights movement; derechos humanos=human rights; desapariciones=disappearance|mysterious disappearance
 desastres=catastrophe|disaster|disaster movie|earthquake|flood|natural disaster|tornado|tsunami|volcano; desempleo=fired from the job|job loss|unemployed|unemployment; desierto=death valley|desert|sahara|sahara desert
 desnudez=female frontal nudity|female nudity|male nudity|nudity|sex scene; destino=destiny|fate; detectives=detective; detectives privados=amateur detective|amateur sleuth|private detective|private investigator
 Detroit=detroit|detroit, michigan; dictadura=authoritarianism|censorship|coup|coup d'etat|dictator|dictatorship|fascism|fascist|military dictatorship|oppression|police state|political repression|tyranny
@@ -1772,13 +1779,14 @@ esclavitud=plantation|slave|slavery; Escocia=edinburgh, scotland|glasgow|scotlan
 escuela=boarding school|bully|bullying|classroom|education|elementary school|principal|private school|school|school life|school shooting|student teacher relationship|teacher student relationship; escuela secundaria=high school
 espacio=space; España=andalusia|barcelona, spain|basque country|galicia, spain|madrid, spain|spain; espejos=mirror|reflection
 espionaje=covert operation|double agent|espionage|intelligence agency|kgb|mi6|mossad|secret agent|secret intelligence service|secret mission|secret service|sleeper agent|spy|spy thriller
-espionaje industrial=corporate espionage|industrial espionage; esquizofrenia=paranoid schizophrenia|schizophrenia; estafas=con artist|con man|confidence game|fraud|grifter|ponzi scheme|scam|swindle|swindler
+espionaje industrial=corporate espionage|industrial espionage; esquizofrenia=paranoid schizophrenia|schizophrenia; estado de Washington=washington state
+estafas=con artist|con man|confidence game|fraud|grifter|ponzi scheme|scam|swindle|swindler
 estrés postraumático=post traumatic stress disorder|post traumatic stress disorder (ptsd)|post-traumatic stress disorder (ptsd)|ptsd|traumatic event
 estudiantes=campus|college|college student|fraternity|law school|professor|student|university|university professor|university student; exconvictos=ex convict|ex-con|ex-convict|parole|released from prison
 existencialismo=existential|existential crisis|existential dread|existentialism|human condition|human nature|meaning of life|nihilism|philosophy; experimentos=experiment
 experimentos con humanos=experiment gone wrong|human experiment|human experimentation|medical experiment|scientific experiment|secret experiment|social experiment; extorsión=blackmail|extortion|ransom
 extraterrestres=alien|alien abduction|alien contact|alien life-form|aliens|extraterrestrial|extraterrestrial life|first contact|ufo; falso documental=fake documentary|mockumentary|pseudo documentary
-fama=celebrity|fame|has been|rise to fame|stardom; familia=family; familia criminal=crime family; familia disfuncional=dysfunctional family; fantasmas=ghost|ghost story|haunting|spirit|spirits
+fama=celebrity|fame|has been|rise to fame|stardom; familia=family; familia criminal=crime family; familia disfuncional=dysfunctional family; fantasmas=ghost|ghost story|haunting|spirit|spirits|vengeful ghost|vengeful spirit
 FBI=behavioral science|criminal profiler|fbi|fbi agent|profiler; feminismo=feminism; fenómenos paranormales=paranormal|paranormal activity|paranormal investigation|paranormal phenomena|poltergeist|unexplained
 fiestas=bachelor party|birthday|birthday party|house party|party|partying|prom; Filadelfia=philadelphia|philadelphia, pennsylvania
 fin del mundo=apocalypse|armageddon|doomsday|end of the world|extinction|human extinction|judgment day; finanzas=bank|banker|debt|economics|finance|financial crisis|hedge fund|stock market|stockbroker|tax evasion|wall street
@@ -1801,24 +1809,26 @@ inmigración=exile|illegal immigrant|illegal immigration|immigrant|immigration|m
 inteligencia artificial=artificial intelligence|artificial intelligence (a.i.); internet=cyber crime|cybercrime|dark web|influencer|internet|online|social media|social network|website; interrogatorios=interrogation
 invasión de hogar=break-in|home invasion|intruder; invasión extraterrestre=alien invasion; investigación=investigation
 investigación policial=crime investigation|crime scene|criminal investigation|police investigation|police procedural; invierno=antarctica|arctic|ice|north pole|winter
-Irlanda=belfast, northern ireland|dublin, ireland|ira|ireland|irish|northern ireland; isla=island|remote island; islam=islam|muslim
-Italia=florence, italy|italy|milan, italy|naples, italy|rome, italy|sicily, italy|tuscany|venice, italy; Japón=japan|kyoto, japan|osaka, japan|tokyo, japan; Japón feudal=edo period|feudal japan|katana|ninja|ronin|samurai|shogun
-jefes del crimen=crime boss; judaísmo=jew|jewish|judaism; juegos mentales=mind game|mind games; jugar con la muerte=battle royale|deadly game|death game|death match|russian roulette|survival game
-juicios=court|court case|courtroom|courtroom drama|judge|jury|lawsuit|legal drama|murder trial|trial; justicia=false accusation|injustice|innocence|justice|wrongful conviction|wrongful imprisonment|wrongfully accused
-justicia por mano propia=vigilante|vigilante justice|vigilantism; laboratorio=lab|laboratory|secret laboratory; ladrones=bank robber|burglar|thief|thieves; Las Vegas=las vegas|las vegas, nevada; lavado de dinero=money laundering
+Irlanda=belfast, northern ireland|dublin, ireland|ira|ireland|irish|northern ireland; irlandeses en Estados Unidos=irish american|irish-american; isla=island|remote island; islam=islam|muslim
+Italia=florence, italy|italy|milan, italy|naples, italy|rome, italy|sicily, italy|tuscany|venice, italy; italianos en Estados Unidos=italian american|italian-american; Japón=japan|kyoto, japan|osaka, japan|tokyo, japan
+Japón feudal=edo period|feudal japan|katana|ninja|ronin|samurai|shogun; jefes del crimen=crime boss; judaísmo=jew|jewish|judaism; juegos mentales=mind game|mind games
+jugar con la muerte=battle royale|deadly game|death game|death match|russian roulette|survival game; juicios=court|court case|courtroom|courtroom drama|judge|jury|lawsuit|legal drama|murder trial|trial
+justicia=false accusation|injustice|innocence|justice|wrongful conviction|wrongful imprisonment|wrongfully accused; justicia por mano propia=vigilante|vigilante justice|vigilantism; laboratorio=lab|laboratory|secret laboratory
+ladrones=bank robber|burglar|thief|thieves; Las Vegas=las vegas|las vegas, nevada; lavado de dinero=money laundering
 LGBT=bisexual|bisexuality|coming out|drag queen|gay|gay man|gay relationship|gay romance|gay theme|homophobia|homosexual|homosexuality|lesbian|lesbian relationship|lgbt|lgbtq|queer|same-sex relationship|trans|transgender|transsexual
 libertad=freedom|independence|liberation; libre albedrío=free will; libros y literatura=book|books|bookstore|library|literature|manuscript|poetry|publisher|reading; lluvia=rain
 locura=descent into madness|insanity|madness|mental breakdown|nervous breakdown; Londres=london|london, england; Los Ángeles=beverly hills|los angeles, california
 lucha=combat|fight|mixed martial arts|professional wrestling|street fighting|sword fight|underground fighting|wrestler|wrestling; Luna=moon|moon landing; madre e hija=mother daughter relationship
 madre e hijo=mother son relationship|overbearing mother; madre soltera=single mother|single parent
-mafia=cosa nostra|crime lord|crime syndicate|godfather|italian mafia|mafia|mafia boss|mob|mob boss|mobster|russian mafia|triad|triads; magia=illusionist|magic|magician|sorcerer|sorcery|spell|wizard
-magnicidio=assassination|assassination attempt|political assassination|presidential assassination; maldiciones=ancient curse|curse|cursed; manipulación=gaslighting|manipulation|manipulative|psychological manipulation
-mar y playa=beach|coast|deep sea|ocean|scuba diving|sea|seaside|underwater; Marte=mars|planet mars; matrimonio=housewife|husband|husband wife relationship|marriage|marriage proposal|married couple|unhappy marriage|wife
+mafia=american mafia|cosa nostra|crime lord|crime syndicate|godfather|italian mafia|mafia|mafia boss|mafia family|mob|mob boss|mob family|mobster|russian mafia|sicilian mafia|triad|triads
+magia=illusionist|magic|magician|sorcerer|sorcery|spell|wizard; magnicidio=assassination|assassination attempt|political assassination|presidential assassination; maldiciones=ancient curse|curse|cursed
+manipulación=gaslighting|manipulation|manipulative|psychological manipulation; mar y playa=beach|coast|deep sea|ocean|scuba diving|sea|seaside|underwater; Marte=mars|planet mars
+matrimonio=housewife|husband|husband wife relationship|marriage|marriage proposal|married couple|unhappy marriage|wife
 Medio Oriente=afghanistan|baghdad, iraq|iran|iraq|israel|jerusalem, israel|lebanon|middle east|palestine|saudi arabia|syria|tehran, iran; memoria=memories|memory|memory erasure|repressed memory; mente criminal=criminal mastermind
 mentiras=deceit|deception|lie|lies|lying; mercenarios=bounty hunter|gunfighter|gunslinger|mercenary|soldier of fortune; metraje encontrado=found footage; Miami y Florida=florida|florida keys|miami|miami, florida
-miedo=fear|fear of death|phobia|terror; misterio=mystery; moda=beauty|beauty pageant|fashion|fashion designer|fashion model|model|supermodel; monstruos=monster; monstruos gigantes=giant monster|godzilla|kaiju
-montaña=avalanche|climbing|himalaya mountain range|mount everest|mountain|mountaineering|mountains|snow; motos=biker|motorcycle|motorcycle gang; muerte=death|dying|dying and death|dying man|mortality
-muerte de un hijo=death of a child|death of child|death of daughter|death of son|loss of child
+miedo=fear|fear of death|phobia|terror; misiones=dangerous mission|mission|rescue mission|suicide mission; misterio=mystery; moda=beauty|beauty pageant|fashion|fashion designer|fashion model|model|supermodel; monstruos=monster
+monstruos gigantes=giant monster|godzilla|kaiju; montaña=avalanche|climbing|himalaya mountain range|mount everest|mountain|mountaineering|mountains|snow; motos=biker|motorcycle|motorcycle gang
+muerte=death|dying|dying and death|dying man|mortality; muerte de un hijo=death of a child|death of child|death of daughter|death of son|loss of child
 muerte de un ser querido=death of brother|death of father|death of friend|death of husband|death of mother|death of parent|death of wife|loss|loss of loved one; mujer fatal=femme fatale
 multiverso=alternate history|alternate timeline|alternate universe|another dimension|multiverse|other dimension|parallel dimension|parallel world|parallel worlds
 mundo antiguo=ancient egypt|ancient greece|ancient rome|ancient world|antiquity|egypt|emperor|gladiator|roman empire
@@ -1837,7 +1847,7 @@ ocultismo=black magic|dark magic|human sacrifice|occult|ouija board|ritual|ritua
 padre e hijo=absent father|estranged father|father figure|father son relationship; padre soltero=single father; padres e hijos=father|fatherhood|mother|motherhood|parent child relationship|parenthood|parenting|parents
 pandillas=biker gang|gang|gang member|gang war|gangs|street gang; paranoia=paranoia; parodia=parody|slapstick|slapstick comedy|spoof; París=paris|paris, france; pasado=past; paso a la adultez=coming of age
 Patagonia=patagonia|patagonia, argentina; payasos=carnival|circus|clown|killer clown; países nórdicos=copenhagen, denmark|denmark|finland|iceland|nordic noir|norway|scandinavia|stockholm, sweden|sweden
-pena de muerte=capital punishment|death penalty|death row|execution
+pena de muerte=capital punishment|death penalty|death row|execution; Pensilvania=pennsylvania|pennsylvania, usa
 periodismo=freelance journalist|investigative journalism|investigative journalist|journalism|journalist|media|news|news anchor|news reporter|newspaper|paparazzi|press|reporter|tabloid|television journalist|television reporter|tv news
 peronismo=peronism; persecuciones=car chase|chase|high speed chase|police chase|pursuit
 personas desaparecidas=abduction|child abduction|child kidnapping|lost child|missing child|missing daughter|missing girl|missing person|missing sister|missing son|missing wife|search for missing person; pesadillas=nightmare
@@ -1847,15 +1857,15 @@ policía infiltrado=undercover cop
 política=congress|diplomat|election|embassy|government|government conspiracy|governor|mayor|political campaign|political corruption|political drama|political intrigue|political scandal|politician|politics|prime minister|senator|white house
 pornografía=porn industry|pornography; posesión demoníaca=demonic|demonic possession|exorcism|exorcist|possession; presidencia=president; primer amor=first love|teenage love|teenage romance|young love
 Primera Guerra Mundial=world war i; profecías=chosen one|prophecy; propaganda=propaganda; prostitución=brothel|call girl|escort|prostitute|prostitution|sex worker
-prófugos=criminal on the run|escape from justice|fugitive|manhunt|on the run; psicología=group therapy|psychologist|psychology|psychotherapy|therapist|therapy; psicosis=psychosis|psychotic|psychotic break; psicópata=psychopath
-psiquiatras=psychiatrist|psychoanalysis|psychoanalyst|shrink; publicidad=advertising|marketing; pueblo chico=small community|small town|small village|village
+prófugos=criminal on the run|escape from justice|fugitive|manhunt|on the run; psicología=group therapy|psychologist|psychology|psychotherapy|therapist|therapy; psicosis=psychosis|psychotic|psychotic break
+psicópata=psychopath|psychopathic killer|psychotic killer|sociopath; psiquiatras=psychiatrist|psychoanalysis|psychoanalyst|shrink; publicidad=advertising|marketing; pueblo chico=small community|small town|small village|village
 pueblos originarios=indigenous|indigenous people|indigenous peoples|native american|native american reservation|native americans|native peoples|navajo|tribe
 pérdida de la realidad=altered reality|loss of sense of reality|perception of reality|reality vs fantasy; quién es el asesino=whodunit|whodunnit; química=chemistry
 racismo=apartheid|black lives matter|racial discrimination|racial prejudice|racial segregation|racial tension|racism; radio=podcast|radio|radio host
 realeza=british royal family|king|kingdom|monarchy|palace|prince|princess|queen|royal court|royal family|royalty|throne; realidad alterna=alternate reality; realidad virtual=virtual reality
 redención=atonement|forgiveness|reconciliation|redemption|second chance; refugiados=refugee|refugee camp; rehenes=captive|captivity|held captive|hostage|hostage situation|hostage-taking
 relaciones de pareja=couple|relationship|relationship problems; relato no lineal=flashback|non-linear timeline|nonlinear narrative|nonlinear timeline|told in flashback
-religión=belief in god|bible|catholic|catholic church|catholicism|christian|christianity|church|convent|crisis of faith|faith|god|jesus christ|nun|pope|priest|religion|religious fundamentalism
+religión=belief in god|bible|catholic|catholic church|catholicism|christian|christianity|church|convent|crisis of faith|faith|god|jesus christ|nun|pope|priest|religion|religious fundamentalism; rescates=rescue
 resistencia=guerrilla|insurrection|rebel|rebellion|resistance|resistance fighter|revolution|revolutionary|uprising; resurrección=back from the dead|rebirth|reincarnation|resurrection|return from the dead
 riqueza=billionaire|luxury|millionaire|rich|rich man|wealth|wealthy; rituales de iniciación=hazing|initiation|rite of passage; rivalidad=competitiveness|enemies|enemy|envy|family feud|feud|rival|rivalry
 robo=armed robbery|burglary|caper|diamond heist|heist|heist gone wrong|jewel heist|robbery|stealing|theft; robo a un banco=bank robbery; robo de arte=art heist|art theft; robots=robot
@@ -1899,6 +1909,7 @@ function personasDe(s){
   const autores = s.t === "t" && s.crea.length ? s.equipo.filter(x => /Writer|Novel/.test(x[2])).slice(0, 2) : s.equipo.slice(0, 5);
   autores.forEach(([id, n, j]) => poner(id, n, AUTORIA[j], j === "Director" ? 3 : 2));
   const equipo = [...m.values()].sort((a, b) => b.peso - a.peso).slice(0, 4);
+  equipo.forEach(p => { p.plena = autoriaPlena(s.t, new Set([...s.crea.map(c => [c[0], "", "Creator"]), ...s.equipo].filter(e => e[0] === p.id).map(e => AUTORIA[e[2]]))); });
   const elenco = s.elenco.filter(([id]) => !m.has(id)).slice(0, 6).map(([id, n], i) => ({id, n, rol: "actuación", peso: i < 3 ? 1.5 : 1}));
   return [...equipo, ...elenco];
 }
@@ -1940,14 +1951,19 @@ async function buscarRelacionados(){
         const sumar = (x, rol, peso, autor = false) => {
           const v = tomar(x, i); if(!v) return;
           const ya = v.gente.get(p.id);
-          if(!ya || peso > ya.peso || (peso === ya.peso && ordenRol(rol) < ordenRol(ya.rol))) v.gente.set(p.id, {n: p.n, rol, peso, autor});
+          if(!ya || peso > ya.peso) v.gente.set(p.id, {n: p.n, rol, peso, autor});
         };
+        const obras = new Map();   // TMDB repite el título por cada rol: se juntan
         h.crew.forEach(x => {
-          const rol = AUTORIA[x.r], mismo = p.peso >= 2;   // la persona también es autora del título elegido
-          if(!rol || !x.a || +x.a > hoy || (x.t === "t" && x.r !== "Creator" && x.ep < 3)) return;
+          if(!AUTORIA[x.r] || !x.a || +x.a > hoy || (x.t === "t" && x.r !== "Creator" && x.ep < 3)) return;
+          if(!obras.has(claveT(x))) obras.set(claveT(x), {x, roles: new Set()});
+          obras.get(claveT(x)).roles.add(AUTORIA[x.r]);
+        });
+        obras.forEach(({x, roles}) => {
+          const mismo = p.peso >= 2, plena = mismo && p.plena && autoriaPlena(x.t, roles);   // mismo: también es autor del título elegido
           // Los votos dicen cuánta gente la vio, no cuánto se relaciona: a una obra del mismo autor solo se le pide la ficha completa
           if(mismo ? !x.f : x.v < 10) return;
-          sumar(x, rol, mismo ? (p.peso >= 3 ? 22 : 16) + (x.r === "Creator" ? 2 : 0) : 8, mismo);
+          sumar(x, plena && x.t === "m" ? "dirección y guion" : ROLES.find(r => roles.has(r)) || [...roles][0], plena ? AUTOR_PLENO : mismo ? AUTOR : 8, mismo);
         });
         h.cast.forEach(x => {
           if(/\b(self|himself|herself|uncredited|archive)\b/i.test(x.r) || (x.t === "t" && x.ep < 3) || x.v < 20) return;
@@ -1967,6 +1983,7 @@ async function buscarRelacionados(){
       c.ejes = c.v.filter(v => v.vinculo >= 6).length;
       c.pts = p[0] + p.slice(1).reduce((a, b) => a + b, 0) * 0.5 + Math.max(0, c.ejes - 1) * 12;
       c.autor = c.v.some(v => [...v.gente.values()].some(g => g.autor));
+      if(c.autor && c.pts < MUY_ALTO) c.pts = PISO_AUTOR + (c.pts - AUTOR) * (MUY_ALTO - PISO_AUTOR) / (MUY_ALTO - AUTOR);
       return c;
     };
     // Primera vuelta con lo que ya se sabe; a los mejores se les piden temas y plataformas
@@ -1996,10 +2013,10 @@ async function buscarRelacionados(){
     // Un único tema suelto no alcanza para relacionar, salvo que el título ya esté en la planilla
     const soloUnTema = c => c.v.every(v => !v.gente.size && !v.saga && !v.af && !v.propio && v.temas.length < 2);
     relacionados = elegidos.map(puntuar).filter(c => c.pts >= 10 && (c.mia || !soloUnTema(c))).map(c => {
-      c.nivel = c.pts >= 46 ? 3 : c.pts >= 31 || c.autor ? 2 : c.pts >= 17 ? 1 : 0;   // el mismo autor nunca baja de «Alto»
+      c.nivel = c.pts >= MUY_ALTO ? 3 : c.pts >= ALTO ? 2 : c.pts >= 17 ? 1 : 0;
       c.motivos = c.v.map((v, i) => ({con: semillas[i].n, txt: motivo(v)})).filter(m => m.txt);
       return c;
-    }).sort((a, b) => b.nivel - a.nivel || orden(a, b));
+    }).sort(orden);
     pintarRelacionados();
     if(!relacionados.length) avisar("TMDB no tiene títulos relacionados con esa selección. Probá con otro o sumá uno más.");
   }catch(e){ if(vigente()) avisar(e.message, true); }
