@@ -15,6 +15,7 @@
                                 (Destino=Alto indica el nivel a mano). La app busca a ciegas: no ve la planilla.
      &app=archivo.html          otra versión de la app (por defecto, la publicada)
      &lista=20                  además, los primeros resultados de cada origen (* = mismo autor)
+     &resumen                   solo las diferencias y el total
      &ver                       muestra la app mientras busca
      Letras: r recomendación de TMDB, s saga, t temas, g géneros en común, v votos -->
 <pre id="s">Cargando…</pre>
@@ -34,6 +35,7 @@ marco.onload = async () => {
     }
     if(Q.has("pares")){
       ev("allMovies = []");
+      const temas = ev("TEMAS_ES"), traducidos = new Set(temas instanceof w.Map ? temas.values() : Object.values(temas)), corto = Q.has("resumen");
       const niveles = ev("NIVELES").map(n => n[0]), sinTraducir = {}, total = {igual: 0, "app más alta": 0, "app más baja": 0, "no aparece": 0};
       for(const par of Q.get("pares").split(";").filter(Boolean)){
         const [origen, destinos] = par.split(">"), [, nombre, anio] = origen.trim().match(/^(.*?)(?: \((\d{4})\))?$/);
@@ -42,19 +44,21 @@ marco.onload = async () => {
         if(!x){ di(`## ${origen}: TMDB no lo encontró`); continue; }
         ev(`eje = [${JSON.stringify(x)}]`); await ev("buscarRelacionados()");
         const r = ev("relacionados"), n = niveles.map((_, i) => r.filter(c => c.nivel === i).length);
-        di(`## ${x.o} (${x.a}): ${r.length} · ${niveles.map((t, i) => t + " " + n[i]).reverse().join(", ")} · mismo autor ${r.filter(c => c.autor).length} · cortos ${r.filter(c => c.x.corto).length}`);
-        r.forEach(c => c.v[0].temas.forEach(t => { if(![...ev("TEMAS_ES").values()].includes(t)) sinTraducir[t] = (sinTraducir[t] || 0) + 1; }));
+        if(!corto) di(`## ${x.o} (${x.a}): ${r.length} · ${niveles.map((t, i) => t + " " + n[i]).reverse().join(", ")} · mismo autor ${r.filter(c => c.autor).length} · cortos ${r.filter(c => c.x.corto).length}`);
+        r.forEach(c => c.v[0].temas.forEach(t => { if(!traducidos.has(t)) sinTraducir[t] = (sinTraducir[t] || 0) + 1; }));
         (destinos || "").split(",").map(d => d.trim()).filter(Boolean).forEach(d => {
           const [titulo, aMano] = d.split("="), m = filas.find(f => norm(f.title) === norm(titulo)), planilla = aMano || (m ? nivelDe(m) : "");
           const pos = r.findIndex(c => [c.x.n, c.x.o].some(t => norm(t) === norm(titulo))), c = r[pos], v = c && c.v[0];
           const dif = c ? c.nivel - niveles.indexOf(planilla) : 0, res = !c ? "no aparece" : !dif ? "igual" : dif > 0 ? "app más alta" : "app más baja";
           if(planilla) total[res]++;
-          di(`${!planilla ? "·" : res === "igual" ? "=" : res === "app más alta" ? "+" : res === "app más baja" ? "-" : "x"} ${titulo}: planilla ${planilla || "—"}, app ` + (c ? `${niveles[c.nivel]} (#${pos + 1}, ${c.pts.toFixed(0)}) ${[...v.gente.values()].map(g => `${g.n} ${g.rol} ${g.peso}`).join("; ")} r${v.af.toFixed(0)} s${v.saga ? 1 : 0} t${v.temas.length} g${(c.x.g || []).filter(k => (x.g || []).includes(k)).length} v${c.x.v}` : "no aparece"));
+          // Si no aparece, muestra con qué rol figura en los créditos de las personas del origen
+          const creditos = c ? "" : [...ev("memoria")].filter(([k]) => k[0] === "p").flatMap(([, h]) => [...h.crew, ...h.cast]).filter(y => [y.n, y.o].some(t => norm(t) === norm(titulo))).map(y => `${y.t} ${y.r} ep${y.ep} v${y.v} ${y.a}${y.f ? "" : " sin póster"}`).slice(0, 5).join(", ");
+          if(!corto || (planilla && res !== "igual")) di(`${corto ? x.o + " > " : ""}${!planilla ? "·" : res === "igual" ? "=" : res === "app más alta" ? "+" : res === "app más baja" ? "-" : "x"} ${titulo}: planilla ${planilla || "—"}, app ` + (c ? `${niveles[c.nivel]} (#${pos + 1}, ${c.pts.toFixed(0)}) ${[...v.gente.values()].map(g => `${g.n} ${g.rol} ${g.peso}`).join("; ")} r${v.af.toFixed(0)} s${v.saga ? 1 : 0} t${v.temas.length} g${(c.x.g || []).filter(k => (x.g || []).includes(k)).length} v${c.x.v}` : `no aparece [${creditos}]`));
         });
         if(Q.has("lista")) di("   " + r.slice(0, +Q.get("lista") || 60).map(c => `${c.x.n}${c.x.corto ? " [corto]" : ""} ${c.nivel}${c.autor ? "*" : ""}`).join(" · "));
       }
       di("RESUMEN " + Object.entries(total).map(([k, n]) => `${k}: ${n}`).join(", "));
-      di("Temas sin traducir: " + Object.entries(sinTraducir).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} (${n})`).join(", "));
+      if(!corto) di("Temas sin traducir: " + Object.entries(sinTraducir).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} (${n})`).join(", "));
     }
     di("LISTO");
   }catch(e){ di("ERROR " + e.message); }
