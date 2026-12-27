@@ -1704,11 +1704,9 @@ async function relacionadosDe(m){   // botón de la ficha de la planilla
 }
 
 /* ---- Cálculo del vínculo: todo con reglas, sin IA ---- */
-const AUTORIA = {Director: "dirección", Screenplay: "guion", Writer: "guion", Creator: "creación", Novel: "libro original", Story: "historia", "Original Story": "historia"};
-// Compartir director, creador o guionista ya es un vínculo alto. En este orden se elige qué rol mostrar
-const ROLES_AUTOR = ["dirección", "creación", "guion"];
-const esAutor = rol => ROLES_AUTOR.includes(rol);
-const ordenRol = rol => esAutor(rol) ? ROLES_AUTOR.indexOf(rol) : 9;
+const AUTORIA = {Director: "dirección", Screenplay: "guion", Writer: "guion", Creator: "creación", Novel: "libro original", Story: "historia", "Original Story": "historia",
+  Teleplay: "guion", "Co-Writer": "guion", Book: "libro original", "Short Story": "relato original", "Comic Book": "historieta original", "Graphic Novel": "historieta original", "Theatre Play": "obra original"};
+const ordenRol = rol => (["dirección", "creación", "guion"].indexOf(rol) + 1) || 9;   // si alguien tuvo varios roles, cuál se muestra
 const CORTO = 263548;   // palabra clave «short film» de TMDB, que no tiene un género para los cortos
 const esCorto = x => x.t === "m" && (x.k || []).some(k => k[0] === CORTO || /^(animated |live action )?short( film)?$/i.test(k[1]));
 const LUGARES = 48, LUGARES_AUTOR = 32;   // cuántos se comparan a fondo, y cuántos como máximo del mismo autor
@@ -1939,17 +1937,17 @@ async function buscarRelacionados(){
       if(porTema[i]) ["m", "t"].forEach(t => (memoria.get(`t.${t}.${porTema[i]}`) || []).forEach(x => tomar(x, i)));
       personas[i].slice(0, cupo).forEach(p => {
         const h = memoria.get("p." + p.id); if(!h) return;
-        const sumar = (x, rol, peso, autor) => {
+        const sumar = (x, rol, peso, autor = false) => {
           const v = tomar(x, i); if(!v) return;
           const ya = v.gente.get(p.id);
-          if(!ya || peso > ya.peso || (peso === ya.peso && ordenRol(rol) < ordenRol(ya.rol))) v.gente.set(p.id, {n: p.n, rol, peso, autor: autor || !!(ya && ya.autor)});
+          if(!ya || peso > ya.peso || (peso === ya.peso && ordenRol(rol) < ordenRol(ya.rol))) v.gente.set(p.id, {n: p.n, rol, peso, autor});
         };
         h.crew.forEach(x => {
           const rol = AUTORIA[x.r], mismo = p.peso >= 2;   // la persona también es autora del título elegido
           if(!rol || !x.a || +x.a > hoy || (x.t === "t" && x.r !== "Creator" && x.ep < 3)) return;
           // Los votos dicen cuánta gente la vio, no cuánto se relaciona: a una obra del mismo autor solo se le pide la ficha completa
           if(mismo ? !x.f : x.v < 10) return;
-          sumar(x, rol, mismo ? (p.peso >= 3 ? 22 : 16) + (x.r === "Creator" ? 2 : 0) : 8, mismo && esAutor(p.rol) && esAutor(rol));
+          sumar(x, rol, mismo ? (p.peso >= 3 ? 22 : 16) + (x.r === "Creator" ? 2 : 0) : 8, mismo);
         });
         h.cast.forEach(x => {
           if(/\b(self|himself|herself|uncredited|archive)\b/i.test(x.r) || (x.t === "t" && x.ep < 3) || x.v < 20) return;
