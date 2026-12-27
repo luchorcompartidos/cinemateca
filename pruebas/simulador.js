@@ -5,7 +5,7 @@ const T=(id,n,a,o={})=>({id,name:n,original_name:o.o||n,first_air_date:a+"-01-01
 const BB=T(1396,"Breaking Bad",2008),BCS=T(60059,"Better Call Saul",2015),PLU=T(225171,"Pluribus",2025,{g:[18,10765]}),MAL=T(2004,"Malcolm",2000,{o:"Malcolm in the Middle",g:[35]}),OZ=T(69740,"Ozark",2017),SOP=T(1398,"Los Soprano",1999,{o:"The Sopranos"}),TALK=T(9001,"Late Show",2015,{g:[10767]});
 const CAM=M(559969,"El Camino: Una película de Breaking Bad",2019,{o:"El Camino: A Breaking Bad Movie"}),SIC=M(273481,"Sicario",2015),DRV=M(64690,"Drive",2011),MAT=M(603,"Matrix",1999,{o:"The Matrix",g:[28,878]}),MAT2=M(604,"Matrix recargado",2003,{g:[28,878]});
 const todos=[BB,BCS,PLU,MAL,OZ,SOP,CAM,SIC,DRV,MAT,MAT2,TALK];
-const KW={1396:[[1,"drug cartel"],[2,"new mexico"],[3,"anti hero"],[9,"aftercreditsstinger"]],60059:[[4,"lawyer"],[1,"drug cartel"],[2,"new mexico"]],559969:[[2,"new mexico"],[9,"aftercreditsstinger"]],273481:[[1,"drug cartel"]],69740:[[5,"money laundering"],[1,"drug cartel"],[3,"anti hero"]],1398:[[6,"mafia"],[3,"anti hero"]]};
+const KW={1396:[[1,"drug cartel"],[2,"new mexico"],[3,"anti hero"],[9,"aftercreditsstinger"]],60059:[[4,"lawyer"],[1,"drug cartel"],[2,"new mexico"]],559969:[[2,"new mexico"],[9,"aftercreditsstinger"]],273481:[[1,"drug cartel"],[2,"new mexico"]],69740:[[5,"money laundering"],[1,"drug cartel"],[3,"anti hero"]],1398:[[6,"mafia"],[3,"anti hero"]]};
 const W={1396:["Netflix"],60059:["Netflix"],225171:["Apple TV+"],69740:["Netflix"],1398:["HBO Max"]};
 const G=[67,"Vince Gilligan"],GO=[68,"Peter Gould"],CR=[17419,"Bryan Cranston"],PA=[84497,"Aaron Paul"],OD=[59410,"Bob Odenkirk"],SE=[1215572,"Rhea Seehorn"];
 const D={1396:{created_by:[{id:67,name:G[1]}],cast:[CR,PA,OD],crew:[]},60059:{created_by:[{id:67,name:G[1]},{id:68,name:GO[1]}],cast:[OD,SE],crew:[]},603:{belongs_to_collection:{id:2344,name:"Matrix - Colección"},cast:[[6384,"Keanu Reeves"]],crew:[{id:9340,name:"Lana Wachowski",job:"Director"}]}};
@@ -45,4 +45,4 @@ const gas=q=>ctx.doGet({parameter:q===null?{}:{q}});
 module.exports={gas,llamadas:()=>llamadas};
 if(require.main===module)http.createServer((q,r)=>{const u=new URL(q.url,"http://x");
   if(u.pathname==="/gas"){r.setHeader("content-type","application/json");return r.end(gas(u.searchParams.get("q")));}
-  r.setHeader("content-type","text/html; charset=utf-8");r.end(fs.readFileSync(path.join(raiz,"index.html")));}).listen(8765);
+  r.setHeader("content-type","text/html; charset=utf-8");r.end(fs.readFileSync(path.join(raiz,"index.html"),"utf8").replace(/const TMDB_URL_FIJA = "[^"]*"/,u.pathname==="/fija"?"$&":'const TMDB_URL_FIJA = ""'));}).listen(8765);

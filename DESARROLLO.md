@@ -14,7 +14,7 @@
 | URL publicada | https://luchorcompartidos.github.io/cinemateca/ |
 | Tipo | Web HTML (un solo archivo, `index.html`) |
 | Estado | Prototipo (a confirmar por el usuario) |
-| Última versión (Release) | v0.0.2 — 2026-12-27 |
+| Última versión (Release) | v0.0.3 — 2026-12-27 |
 | Se conecta con | TMDB (con un Apps Script propio que guarda la clave) y Google Sheets (planilla publicada como CSV, solo lectura) |
 | Dispositivos viejos (Android 5/6) | No aplica (sin APK) |
 | Guías del repo home que aplican | ESTANDAR-VERSIONES.md |
@@ -22,11 +22,11 @@
 ## 2. Etapa actual
 **Etapa 2 — Descubrir relacionados con TMDB**
 - Objetivo: a partir de favoritos o de cualquier título, encontrar relacionados en internet, con nivel y motivo automáticos. La búsqueda en la planilla se conserva.
-- En curso: programado y probado contra un TMDB simulado; falta conectar el Apps Script del usuario y probar con datos reales.
+- En curso: conectado y probado con datos reales; falta la prueba del usuario.
 
 ## 3. Pendientes (en orden: el primero es la próxima tarea)
-1. Conectar: el usuario implementa `apps-script/Codigo.gs` con su clave y pasa la dirección `/exec`; escribirla en `TMDB_URL_FIJA` (`index.html`) — listo cuando: la app abre en Descubrir en cualquier dispositivo, sin pegar nada.
-2. Ajustar con datos reales: comparar los niveles automáticos con los vínculos cargados a mano en la planilla (pesos en `buscarRelacionados`, cortes en `c.nivel`).
+1. Prueba del usuario (v0.0.3): usar Descubrir con sus favoritos en el celular y anotar relacionados que sobran, que faltan o con un nivel que no convence — listo cuando: los niveles le resultan razonables con 5 títulos distintos.
+2. Si algo no convence: pesos en `buscarRelacionados`, cortes en `c.nivel`, temas ignorados en `TEMAS_VAGOS`, traducciones en `TEMAS_ES`.
 3. Sumar la fila de Cinemateca a la pestaña «Accesos» de Mi Panel.
 4. Ideas sin decidir: botón para copiar un título descubierto como fila de la planilla.
 
@@ -37,6 +37,8 @@
 - 2026-12-27 (v0.0.2) Por defecto se busca en TMDB («Descubrir»); la planilla es la alternativa («Mi planilla»). Sin conexión configurada abre en la planilla.
 - 2026-12-27 La clave de TMDB no va en el código (el repo es público y la pueden usar otras personas): vive en las Propiedades de un Apps Script que solo deja pasar una lista cerrada de consultas de lectura.
 - 2026-12-27 Motivos y niveles se calculan con reglas, sin IA: las condiciones de TMDB no permiten usar sus datos en apps basadas en IA ni guardarlos más de 6 meses. Uso personal, sin fines comerciales. El crédito a TMDB y a JustWatch no se saca.
+
+- 2026-12-27 (v0.0.3) La dirección del Apps Script va fija en `TMDB_URL_FIJA` (no es secreta). Las palabras de tono de TMDB («dark», «audacious») no cuentan como tema, y un único tema suelto no alcanza para relacionar.
 
 ## 5. Datos técnicos de esta app
 - Archivos principales: `index.html` (Fuse.js y PapaParse desde cdnjs).

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="v0.0.2">
+<meta name="app-version" content="v0.0.3">
 <title>Cinemateca — Buscador</title>
 <style>
   :root{
@@ -1540,7 +1540,7 @@ applyZoom();
    No es secreta: la clave queda en el script y nunca llega al navegador.
    Vacía = se usa la que se haya pegado en este dispositivo.
    ===================================================================== */
-const TMDB_URL_FIJA = "";
+const TMDB_URL_FIJA = "https://script.google.com/macros/s/AKfycbzBA5uiYJOw7uMzcBO70_9b347G_Mvm8BcAJ0Jzff9scIINLFPR5bdwpUNBuCJaDXIh8A/exec";
 const TMDB_URL_OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 const EJE_MAX = 5;
 const el = id => document.getElementById(id);
@@ -1705,7 +1705,9 @@ async function relacionadosDe(m){   // botón de la ficha de la planilla
 const AUTORIA = {Director: "dirección", Screenplay: "guion", Writer: "guion", Creator: "creación", Novel: "libro original", Story: "historia", "Original Story": "historia"};
 const GENEROS_FUERA = new Set([10767, 10763, 10764]);   // entrevistas, noticias y realities
 const TEMAS_FUERA = /stinger|^(based on|sequel|prequel|remake|miniseries|spin off|woman director|duringcredits|aftercredits|black and white|live action)/i;
-const TEMAS_ES = {"drug cartel":"cartel narco","drug trafficking":"narcotráfico","drug dealer":"narcotráfico","drugs":"drogas","drug lord":"narcotráfico","mexican cartel":"cartel narco","murder":"asesinato","serial killer":"asesino serial","revenge":"venganza","organized crime":"crimen organizado","mafia":"mafia","gangster":"gángsters","police":"policía","corruption":"corrupción","police corruption":"corrupción policial","detective":"detectives","investigation":"investigación","heist":"robo","bank robbery":"robo a un banco","kidnapping":"secuestro","prison":"cárcel","lawyer":"abogados","courtroom":"juicios","anti hero":"antihéroe","antihero":"antihéroe","double life":"doble vida","undercover":"infiltrados","undercover cop":"policía infiltrado","betrayal":"traición","conspiracy":"conspiración","dystopia":"distopía","post-apocalyptic future":"futuro postapocalíptico","survival":"supervivencia","time travel":"viajes en el tiempo","time loop":"bucle temporal","parallel universe":"universos paralelos","alternate reality":"realidad alterna","artificial intelligence (a.i.)":"inteligencia artificial","artificial intelligence":"inteligencia artificial","robot":"robots","android":"androides","alien":"extraterrestres","space":"espacio","space travel":"viaje espacial","virtual reality":"realidad virtual","technology":"tecnología","surveillance":"vigilancia","totalitarian regime":"régimen totalitario","supernatural":"sobrenatural","ghost":"fantasmas","haunted house":"casa embrujada","witch":"brujería","witchcraft":"brujería","demon":"demonios","vampire":"vampiros","zombie":"zombis","monster":"monstruos","creature":"criaturas","cult":"sectas","religion":"religión","small town":"pueblo chico","isolation":"aislamiento","island":"isla","surrealism":"surrealismo","surreal":"surrealismo","dreams":"sueños","dream":"sueños","nightmare":"pesadillas","memory":"memoria","amnesia":"amnesia","obsession":"obsesión","paranoia":"paranoia","psychopath":"psicópata","mental illness":"salud mental","psychological thriller":"thriller psicológico","dark comedy":"comedia negra","satire":"sátira","family":"familia","dysfunctional family":"familia disfuncional","family relationships":"vínculos familiares","friendship":"amistad","coming of age":"paso a la adultez","high school":"escuela secundaria","love":"amor","infidelity":"infidelidad","grief":"duelo","cancer":"enfermedad","chemistry":"química","teacher":"docentes","politics":"política","president":"presidencia","journalism":"periodismo","war":"guerra","world war ii":"Segunda Guerra Mundial","spy":"espionaje","espionage":"espionaje","terrorism":"terrorismo","assassin":"sicarios","hitman":"sicarios","martial arts":"artes marciales","neo-noir":"neo-noir","film noir":"cine negro","neo-western":"neo-western","western":"western","new mexico":"Nuevo México","los angeles, california":"Los Ángeles","new york city":"Nueva York","slavery":"esclavitud","racism":"racismo","feminism":"feminismo","mystery":"misterio","suspense":"suspenso","tragedy":"tragedia","money":"dinero","money laundering":"lavado de dinero","power":"poder","ambition":"ambición","moral dilemma":"dilema moral","road trip":"viaje en ruta","music":"música","superhero":"superhéroes","sicario":"sicarios","desert":"desierto","forest":"bosque","hallucination":"alucinaciones","afterlife":"más allá","good versus evil":"el bien contra el mal"};
+// Palabras de tono que TMDB le pone a cualquier título: no dicen de qué trata
+const TEMAS_VAGOS = new Set("dark,thriller,drama,comedy,audacious,tragedy,suspense,suspenseful,intense,dramatic,serious,bold,provocative,complex,cautionary,ambiguous,admiring,amused,absurd,angry,anxious,assertive,awestruck,baffled,bewildered,bitter,bittersweet,brisk,calm,candid,cheerful,clinical,comforting,compassionate,critical,cruel,cynical,defiant,desperate,didactic,disdainful,disheartening,distressing,earnest,enchant,euphoric,excited,exhilarated,farcical,foreboding,forceful,frantic,frustrated,gentle,ghoulish,gloomy,grand,hilarious,hopeful,hopeless,horrified,incredulous,informative,inspirational,introspective,ironic,joyful,joyous,lighthearted,loving,macabre,matter of fact,mean spirited,melodramatic,mysterious,nostalgic,ominous,optimistic,pessimistic,philosophical,playful,pretentious,powerful,reflective,romantic,sardonic,sentimental,shocking,shameful,sinister,skeptical,somber,sympathetic,tense,urgent,vibrant,vindictive,whimsical,wistful,witty,zealous".split(","));
+const TEMAS_ES = {"cartel":"cartel narco","albuquerque, new mexico":"Nuevo México","meth lab":"drogas","methamphetamine":"drogas","drug abuse":"drogas","drug addiction":"adicciones","addiction":"adicciones","alcoholism":"adicciones","outlaw":"fuera de la ley","criminal":"delincuentes","crime":"delincuencia","crime boss":"jefes del crimen","crime family":"familia criminal","criminal lawyer":"abogados","criminal mastermind":"mente criminal","fbi":"FBI","cia":"CIA","hollywood":"Hollywood","actress":"actrices","actor":"actores","jealousy":"celos","identity":"identidad","identity crisis":"crisis de identidad","split personality":"doble personalidad","dream sequence":"sueños","husband wife relationship":"matrimonio","father son relationship":"padre e hijo","suicide":"suicidio","rape":"violencia sexual","torture":"tortura","violence":"violencia","gore":"gore","survival horror":"supervivencia","future":"futuro","hacker":"hackers","simulation":"simulación","experiment":"experimentos","scientist":"científicos","doctor":"médicos","hospital":"hospital","missing person":"personas desaparecidas","disappearance":"desapariciones","secret":"secretos","dark secret":"secretos","past":"pasado","trauma":"trauma","loneliness":"soledad","mexico":"México","colombia":"Colombia","texas":"Texas","drug cartel":"cartel narco","drug trafficking":"narcotráfico","drug dealer":"narcotráfico","drugs":"drogas","drug lord":"narcotráfico","mexican cartel":"cartel narco","murder":"asesinato","serial killer":"asesino serial","revenge":"venganza","organized crime":"crimen organizado","mafia":"mafia","gangster":"gángsters","police":"policía","corruption":"corrupción","police corruption":"corrupción policial","detective":"detectives","investigation":"investigación","heist":"robo","bank robbery":"robo a un banco","kidnapping":"secuestro","prison":"cárcel","lawyer":"abogados","courtroom":"juicios","anti hero":"antihéroe","antihero":"antihéroe","double life":"doble vida","undercover":"infiltrados","undercover cop":"policía infiltrado","betrayal":"traición","conspiracy":"conspiración","dystopia":"distopía","post-apocalyptic future":"futuro postapocalíptico","survival":"supervivencia","time travel":"viajes en el tiempo","time loop":"bucle temporal","parallel universe":"universos paralelos","alternate reality":"realidad alterna","artificial intelligence (a.i.)":"inteligencia artificial","artificial intelligence":"inteligencia artificial","robot":"robots","android":"androides","alien":"extraterrestres","space":"espacio","space travel":"viaje espacial","virtual reality":"realidad virtual","technology":"tecnología","surveillance":"vigilancia","totalitarian regime":"régimen totalitario","supernatural":"sobrenatural","ghost":"fantasmas","haunted house":"casa embrujada","witch":"brujería","witchcraft":"brujería","demon":"demonios","vampire":"vampiros","zombie":"zombis","monster":"monstruos","creature":"criaturas","cult":"sectas","religion":"religión","small town":"pueblo chico","isolation":"aislamiento","island":"isla","surrealism":"surrealismo","surreal":"surrealismo","dreams":"sueños","dream":"sueños","nightmare":"pesadillas","memory":"memoria","amnesia":"amnesia","obsession":"obsesión","paranoia":"paranoia","psychopath":"psicópata","mental illness":"salud mental","psychological thriller":"thriller psicológico","dark comedy":"comedia negra","satire":"sátira","family":"familia","dysfunctional family":"familia disfuncional","family relationships":"vínculos familiares","friendship":"amistad","coming of age":"paso a la adultez","high school":"escuela secundaria","love":"amor","infidelity":"infidelidad","grief":"duelo","cancer":"enfermedad","chemistry":"química","teacher":"docentes","politics":"política","president":"presidencia","journalism":"periodismo","war":"guerra","world war ii":"Segunda Guerra Mundial","spy":"espionaje","espionage":"espionaje","terrorism":"terrorismo","assassin":"sicarios","hitman":"sicarios","martial arts":"artes marciales","neo-noir":"neo-noir","film noir":"cine negro","neo-western":"neo-western","western":"western","new mexico":"Nuevo México","los angeles, california":"Los Ángeles","new york city":"Nueva York","slavery":"esclavitud","racism":"racismo","feminism":"feminismo","mystery":"misterio","suspense":"suspenso","tragedy":"tragedia","money":"dinero","money laundering":"lavado de dinero","power":"poder","ambition":"ambición","moral dilemma":"dilema moral","road trip":"viaje en ruta","music":"música","superhero":"superhéroes","sicario":"sicarios","desert":"desierto","forest":"bosque","hallucination":"alucinaciones","afterlife":"más allá","good versus evil":"el bien contra el mal"};
 const temaEs = n => TEMAS_ES[n.toLowerCase()] || n;
 const lista = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
 
@@ -1730,7 +1732,7 @@ async function buscarRelacionados(){
     if(!vigente()) return;
     if(!semillas.length) throw new Error("TMDB no devolvió datos de esos títulos. Probá de nuevo.");
     const personas = semillas.map(personasDe);
-    const temasDe = semillas.map(s => s.k.filter(k => !TEMAS_FUERA.test(k[1])));
+    const temasDe = semillas.map(s => s.k.filter(k => !TEMAS_FUERA.test(k[1]) && !TEMAS_VAGOS.has(k[1].toLowerCase())));
     const porTema = temasDe.map(k => k.slice(0, 8).map(x => x[0]).join("-"));
     const cupo = semillas.length > 2 ? 6 : 10;
     const ops = semillas.flatMap((s, i) => [
@@ -1759,7 +1761,7 @@ async function buscarRelacionados(){
           const ya = v.gente.get(p.id);
           if(!ya || peso > ya.peso) v.gente.set(p.id, {n: p.n, rol, peso});
         };
-        h.crew.forEach(x => { if(AUTORIA[x.r] && !(x.t === "t" && x.r !== "Creator" && x.ep < 3)) sumar(x, AUTORIA[x.r], p.peso >= 2 ? (p.peso >= 3 ? 22 : 16) : 8); });
+        h.crew.forEach(x => { if(AUTORIA[x.r] && x.a && x.v >= 10 && !(x.t === "t" && x.r !== "Creator" && x.ep < 3)) sumar(x, AUTORIA[x.r], p.peso >= 2 ? (p.peso >= 3 ? 22 : 16) + (x.r === "Creator" ? 2 : 0) : 8); });
         h.cast.forEach(x => {
           if(/\b(self|himself|herself|uncredited|archive)\b/i.test(x.r) || (x.t === "t" && x.ep < 3) || x.v < 20) return;
           sumar(x, "actuación", p.peso >= 2 ? 6 : p.peso * 7);
@@ -1790,7 +1792,7 @@ async function buscarRelacionados(){
     if(!vigente()) return;
     elegidos.forEach((c, n) => {
       const d = det[n]; if(!d) return;
-      c.x = d;
+      c.x = {...d, w: plataformas(d.w), wa: plataformas(d.wa)};
       const ids = new Set(d.k.map(k => k[0]));
       c.v.forEach((v, i) => { v.temas = [...new Set(temasDe[i].filter(k => ids.has(k[0])).map(k => temaEs(k[1])))]; });
     });
@@ -1800,14 +1802,20 @@ async function buscarRelacionados(){
       const texto = ` ${normalizeKey(motivoMio(c.mia) + " " + c.mia.tags.join(" "))} `;
       c.v.forEach((v, i) => { v.propio = [semillas[i].n, semillas[i].o].some(n => n && texto.includes(` ${normalizeKey(n)} `)); });
     });
-    relacionados = elegidos.map(puntuar).filter(c => c.pts >= 10).map(c => {
-      c.nivel = c.pts >= 58 ? 3 : c.pts >= 40 ? 2 : c.pts >= 24 ? 1 : 0;
+    // Un único tema suelto no alcanza para relacionar, salvo que el título ya esté en la planilla
+    const soloUnTema = c => c.v.every(v => !v.gente.size && !v.saga && !v.af && !v.propio && v.temas.length < 2);
+    relacionados = elegidos.map(puntuar).filter(c => c.pts >= 10 && (c.mia || !soloUnTema(c))).map(c => {
+      c.nivel = c.pts >= 46 ? 3 : c.pts >= 31 ? 2 : c.pts >= 17 ? 1 : 0;
       c.motivos = c.v.map((v, i) => ({con: semillas[i].n, txt: motivo(v)})).filter(m => m.txt);
       return c;
     }).sort(orden);
     pintarRelacionados();
     if(!relacionados.length) avisar("TMDB no tiene títulos relacionados con esa selección. Probá con otro o sumá uno más.");
   }catch(e){ if(vigente()) avisar(e.message, true); }
+}
+// JustWatch lista aparte el mismo servicio contratado dentro de Prime Video o Apple TV: se muestra una sola vez
+function plataformas(l){
+  return [...new Set((l || []).map(n => n.replace(/\s+(amazon|apple tv)\s+channel\s*$/i, "").replace(/^(Paramount|MGM)( Plus|\+).*$/i, "$1+").trim()))];
 }
 function motivo(v){
   const p = [], g = [...v.gente.values()].sort((a, b) => b.peso - a.peso).slice(0, 4);
