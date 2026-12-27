@@ -26,10 +26,9 @@
 
 ## 3. Pendientes (en orden: el primero es la próxima tarea)
 1. Prueba del usuario (v0.0.5): usar Descubrir con sus favoritos en el celular y anotar relacionados que sobran, que faltan o con un nivel que no convence — listo cuando: los niveles le resultan razonables con 5 títulos distintos.
-2. Apps Script: el usuario pega `apps-script/Codigo.gs` e implementa una versión nueva (README, «Actualizar el script»). Hasta entonces solo se reconocen los cortos que TMDB tiene etiquetados — listo cuando: con Mulholland Drive (2001), «Ocultar cortos» cuenta más de 6 (los que TMDB tiene etiquetados).
-3. Si algo no convence: `ALTO`, `MUY_ALTO`, `AUTOR`, `AUTOR_PLENO`, `PISO_AUTOR` y `LUGARES`; temas ignorados en `TEMAS_VAGOS`, traducciones en `TEMAS_ES`. Comparar antes y después con `pruebas/calibrar.html`.
-4. Sumar la fila de Cinemateca a la pestaña «Accesos» de Mi Panel.
-5. Ideas sin decidir: botón para copiar un título descubierto como fila de la planilla; usar el nivel de la planilla cuando la fila nombra al título elegido.
+2. Si algo no convence: `ALTO`, `MUY_ALTO`, `AUTOR`, `AUTOR_PLENO`, `PISO_AUTOR` y `LUGARES`; temas ignorados en `TEMAS_VAGOS`, traducciones en `TEMAS_ES`. Comparar antes y después con `pruebas/calibrar.html`.
+3. Sumar la fila de Cinemateca a la pestaña «Accesos» de Mi Panel.
+4. Ideas sin decidir: botón para copiar un título descubierto como fila de la planilla; usar el nivel de la planilla cuando la fila nombra al título elegido.
 
 ## 4. Decisiones vigentes
 - 2026-12-27 NuevaPagina queda intacta, como versión vieja solo con planilla (ahí sigue también `index-3.html`).
@@ -47,7 +46,7 @@
 - Zoom guardado en localStorage (`cinemateca_zoom_level`), compartido con NuevaPagina por ser el mismo dominio.
 - Cómo se publica: push a `main` → GitHub Pages («Deploy from a branch»).
 - Descubrir: `TMDB_URL_FIJA` (dirección del script) o la pegada en el dispositivo (`cinemateca_tmdb_url`); favoritos en `cinemateca_favoritos`, filtro de cortos en `cinemateca_sin_cortos`. Consultas del script: `b` buscar, `d` detalle, `k` temas, duración y plataformas, `p` persona, `c` saga, `t` títulos por tema.
-- Si cambia `apps-script/Codigo.gs`, el usuario tiene que pegarlo e implementar una versión nueva: conviene resolver los cambios en `index.html`.
+- Si cambia `apps-script/Codigo.gs`, el usuario tiene que pegarlo e implementar una versión nueva: conviene resolver los cambios en `index.html`. La versión que informa la duración (para reconocer cortos) está implementada desde el 2026-12-27.
 - Cómo se prueba: `python3 pruebas/app.py` (Playwright; corre el `Codigo.gs` real contra el TMDB inventado de `pruebas/simulador.js`).
 - Cómo se calibra: `pruebas/calibrar.html` (publicada) compara los niveles con la planilla usando TMDB real y sin que la app vea la planilla. Para probar una versión antes de publicarla: copiar `index.html` a `pruebas/proxima.html`, subir con `[skip release]`, abrir `calibrar.html?app=proxima.html` y borrar la copia al publicar.
 - Releases: según `ESTANDAR-VERSIONES.md` del repo home (`[major]` / `[minor]` / `[patch]` / `[skip release]` en el commit; cambios que no tocan la app van sin release).
