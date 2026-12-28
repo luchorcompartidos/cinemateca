@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="v0.0.9">
+<meta name="app-version" content="v0.0.10">
 <title>Cinemateca — Buscador</title>
 <style>
   :root{
@@ -630,8 +630,6 @@
   .d-ayuda{font-size:0.9rem;line-height:1.5;color:var(--ink-dim);margin:0 0 12px;}
   .d-ayuda code{font-family:var(--mono);color:var(--gold);}
   .d-btn{margin:0 0 14px;}
-  .d-eje:not(:empty){margin-bottom:12px;}
-  .d-eje .chip{display:inline-flex;gap:8px;align-items:center;}
   .d-sug{margin:-8px 0 10px;border:1px solid var(--line);border-radius:2px;background:var(--panel-2);}
   .d-sug:empty{display:none;}
   .d-sug button{display:flex;gap:12px;align-items:center;width:100%;padding:8px 12px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);text-align:left;cursor:pointer;font:inherit;font-size:0.95rem;}
@@ -644,7 +642,11 @@
   .d-sug-fila:last-child{border-bottom:0;}
   .d-sug .d-sug-fila button{border-bottom:0;}
   .d-sug .d-sug-fila .d-fav{display:block;width:48px;min-height:48px;padding:0;color:var(--gold);font-size:1.4rem;text-align:center;}
-  .d-eje-item{display:inline-flex;align-items:center;max-width:100%;}
+  .d-sug.d-eje{margin:0 0 12px;}
+  .d-eje .d-sug-fila{border-left:3px solid var(--gold);}
+  .d-sug .d-sug-fila .d-quitar{display:block;width:48px;min-height:48px;padding:0;color:var(--ink-dim);font-family:var(--mono);font-size:1rem;text-align:center;}
+  .d-sug .d-sug-fila .d-quitar:hover{color:var(--gold);}
+  .d-eje small span{display:block;color:var(--gold);}
   #dPalFrecFila{margin-top:14px;}
   #dStatus{scroll-margin-top:70px;}
   .d-poster{width:52px;height:78px;flex-shrink:0;border-radius:2px;object-fit:cover;background:var(--panel-2);}
@@ -704,7 +706,7 @@
     <div id="dBuscador">
       <div class="section-block">
         <div class="section-header"><strong>Relacionados con:</strong></div>
-        <div class="tag-chips d-eje" id="dEje"></div>
+        <div class="d-sug d-eje" id="dEje"></div>
         <div class="search-row"><input type="text" id="dInput" placeholder="Escribí una película o serie…" autocomplete="off" aria-label="Agregar una película o serie"></div>
         <div class="d-sug" id="dSug"></div>
         <div id="dFavs"></div>
@@ -1658,6 +1660,7 @@ function botonFav(x){
   return b;
 }
 function ponerEje(lista){ eje = lista.slice(0, EJE_MAX).map(basico); pintarEje(); buscarRelacionados(); }
+const sacarDelEje = x => ponerEje(eje.filter(y => claveT(y) !== claveT(x)));
 function sumarAlEje(x){
   if(eje.some(y => claveT(y) === claveT(x))) return;
   if(eje.length >= EJE_MAX){ avisar(`Podés usar hasta ${EJE_MAX} títulos a la vez. Quitá uno para sumar otro.`, true); return; }
@@ -1671,9 +1674,12 @@ function chip(txt, activo, alTocar){
 function pintarEje(){
   const c = el("dEje"); c.innerHTML = "";
   eje.forEach(x => {
-    const b = chip(`${x.n}${x.a ? " (" + x.a + ")" : ""} ✕`, true, () => ponerEje(eje.filter(y => y !== x)));
-    b.setAttribute("aria-label", "Quitar " + x.n);
-    const s = document.createElement("span"); s.className = "d-eje-item"; s.append(b, botonFav(x)); c.appendChild(s);
+    const b = document.createElement("button"), q = document.createElement("button"), fila = document.createElement("div");
+    b.type = q.type = "button"; fila.className = "d-sug-fila";
+    b.className = "d-ver"; b.setAttribute("aria-label", "Ver ficha de " + x.n); b.onclick = () => abrirElegido(x);
+    b.innerHTML = `${poster(x, 92)}<span>${escapeHtml(x.n)}<small>${[x.a, tipoTxt(x)].filter(Boolean).map(escapeHtml).join(" · ")}<span>Ver ficha</span></small></span>`;
+    q.className = "d-quitar"; q.textContent = "✕"; q.setAttribute("aria-label", "Quitar " + x.n); q.onclick = () => sacarDelEje(x);
+    fila.append(b, botonFav(x), q); c.appendChild(fila);
   });
   const f = el("dFavs"); f.innerHTML = "";
   if(favoritos.length){
@@ -1681,7 +1687,7 @@ function pintarEje(){
     const fila = document.createElement("div"); fila.className = "tag-chips"; fila.style.marginBottom = "14px";
     favoritos.forEach(x => {
       const en = eje.find(y => claveT(y) === claveT(x));
-      fila.appendChild(chip("★ " + x.n, !!en, () => en ? ponerEje(eje.filter(y => y !== en)) : sumarAlEje(x)));
+      fila.appendChild(chip("★ " + x.n, !!en, () => en ? sacarDelEje(x) : sumarAlEje(x)));
     });
     f.appendChild(fila);
   }
@@ -2477,22 +2483,39 @@ function palabrasHtml(r){
   const l = palabras.map(p => [dicho(p), porque(r, p)]).filter(x => x[1] !== null).map(([t, d]) => t + (d ? ` (${d})` : ""));
   return l.length ? `<p class="d-motivo"><b>Por tus palabras:</b> ${escapeHtml(lista(l))}.</p>` : "";
 }
+// La misma ficha para un relacionado y para un título elegido (r.elegido), que no tiene nivel ni motivo porque es el punto de partida
 function abrirRelacionado(r){
   const x = r.x, campo = (k, v) => v ? `<div class="field"><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>` : "";
   const mio = r.mia ? motivoMio(r.mia) : "", claves = (x.k || []).filter(k => !TEMAS_FUERA.test(k[1]) && !TEMAS_VAGOS.has(k[1].toLowerCase()));
   el("fichaContent").innerHTML = `<button class="close-btn" id="fichaClose" aria-label="Cerrar">✕</button>
-    <h2>${escapeHtml(x.n)}</h2><div class="ficha-sub">${[x.a, x.corto ? "Corto" : tipoTxt(x), "vínculo " + NIVELES[r.nivel][0].toLowerCase()].filter(Boolean).map(escapeHtml).join(" · ")}</div>
-    ${motivosHtml(r)}<dl style="margin-top:16px">${campo("Tu motivo (planilla)", mio)}${campo("Sinopsis", x.s)}${campo("Título original", x.o !== x.n ? x.o : "")}${campo("Temática", [...new Set(claves.filter(enCastellano).map(k => temaEs(k[1])))].join(", "))}${campo("Género", (x.gn || []).map(generoEs).join(", "))}
+    <h2>${escapeHtml(x.n)}</h2><div class="ficha-sub">${[x.a, x.corto ? "Corto" : tipoTxt(x), r.elegido ? "título elegido" : "vínculo " + NIVELES[r.nivel][0].toLowerCase()].filter(Boolean).map(escapeHtml).join(" · ")}</div>
+    ${r.elegido ? "" : motivosHtml(r)}<dl style="margin-top:16px">${campo("Tu motivo (planilla)", mio)}${campo("Sinopsis", x.s)}${campo("Título original", x.o !== x.n ? x.o : "")}${campo("Temática", [...new Set(claves.filter(enCastellano).map(k => temaEs(k[1])))].join(", "))}${campo("Género", (x.gn || []).map(generoEs).join(", "))}
     <div id="dGente" style="display:contents"></div>${campo("Tus tags (planilla)", r.mia ? r.mia.tags.join("; ") : "")}${campo("Tags de TMDB", claves.filter(k => !enCastellano(k)).map(k => k[1]).join("; "))}
-    ${campo("Incluida en", (x.w || []).join(", ") || "Sin datos para Argentina")}${campo("Alquiler o compra", (x.wa || []).join(", "))}${campo("Puntaje TMDB", x.v ? x.p.toFixed(1).replace(".", ",") + " (" + x.v.toLocaleString("es-AR") + " votos)" : "")}</dl>
-    <div class="d-acciones"><button class="toggle-more" id="dSumar" type="button">Sumar a la búsqueda</button><button class="toggle-more" id="dSolo" type="button">Buscar solo con este</button>
+    ${campo("Incluida en", r.espera || (x.w || []).join(", ") || "Sin datos para Argentina")}${campo("Alquiler o compra", (x.wa || []).join(", "))}${campo("Puntaje TMDB", x.v ? x.p.toFixed(1).replace(".", ",") + " (" + x.v.toLocaleString("es-AR") + " votos)" : "")}</dl>
+    <div class="d-acciones"><button class="toggle-more" id="dSumar" type="button">${r.elegido ? "Quitar de la búsqueda" : "Sumar a la búsqueda"}</button>${r.elegido && eje.length < 2 ? "" : '<button class="toggle-more" id="dSolo" type="button">Buscar solo con este</button>'}
     <a class="toggle-more" href="https://www.themoviedb.org/${x.t === "t" ? "tv" : "movie"}/${x.id}" target="_blank" rel="noopener">Ver en TMDB ↗</a></div>`;
   el("overlay").classList.add("open");
   el("fichaClose").onclick = closeFicha;
   const ir = f => () => { closeFicha(); window.scrollTo(0, 0); f(); };
-  el("dSumar").onclick = ir(() => sumarAlEje(x));
-  el("dSolo").onclick = ir(() => ponerEje([x]));
+  el("dSumar").onclick = ir(() => r.elegido ? sacarDelEje(x) : sumarAlEje(x));
+  if(el("dSolo")) el("dSolo").onclick = ir(() => ponerEje([x]));
   pintarGente(x, el("dGente"));
+}
+// Los datos del título elegido ya se pidieron para buscar («d»), salvo la duración y las plataformas («k»): se abre con lo que haya y se completa
+async function abrirElegido(x){
+  const k = "k." + claveT(x), caja = el("overlay");
+  const mostrar = espera => {
+    const y = {...x, ...memoria.get("d." + claveT(x)), ...memoria.get(k)};
+    abrirRelacionado({x: {...y, w: plataformas(y.w), wa: plataformas(y.wa), corto: esCorto(y)}, mia: enPlanilla(x), elegido: true, espera});
+  };
+  if(memoria.has(k)){ mostrar(); return; }
+  mostrar("Buscando…");
+  const abierta = el("fichaClose");
+  try{ await tmdb([k]); }catch(e){ /* se avisa en la ficha */ }
+  if(!abierta.isConnected || !caja.classList.contains("open")) return;   // ya se cerró o se abrió otra
+  const alto = caja.scrollTop;
+  mostrar(memoria.has(k) ? "" : "No se pudo consultar. Cerrá la ficha y volvé a abrirla.");
+  caja.scrollTop = alto;
 }
 /* Quiénes la hicieron: se pide recién al abrir la ficha. Con el Apps Script anterior, los personajes salen de la filmografía de cada actor y llegan un momento después */
 async function pintarGente(x, caja){
