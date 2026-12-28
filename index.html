@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="v0.0.10">
+<meta name="app-version" content="v0.0.11">
 <title>Cinemateca — Buscador</title>
 <style>
   :root{
@@ -666,6 +666,24 @@
   .d-fav{background:transparent;border:0;color:var(--gold);font-size:1.4rem;line-height:1;cursor:pointer;min-width:44px;min-height:44px;padding:0;flex-shrink:0;}
   .d-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
   .d-acciones .toggle-more{margin-top:0;text-decoration:none;}
+  .d-favs{margin-bottom:14px;}
+  .d-favs .tags-more-btn{margin-top:0;}
+  .d-favs .tag-chips{margin-top:10px;}
+  .d-nota{color:var(--gold);}
+  .d-nota:empty{display:none;}
+  .d-sug small .d-nota{display:block;}
+  .d-sug small .d-nota:empty{display:none;}
+  .d-calif{border-top:1px solid var(--line);padding:12px 0 14px;}
+  .d-calif:empty{display:none;}
+  .d-calif-tit,.d-calif-ext{font-family:var(--mono);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-dim);}
+  .d-calif-fila{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 6px;}
+  .d-calif-fila button{min-height:44px;background:transparent;border:1px solid var(--gold-dim);border-radius:4px;color:var(--ink);font-family:var(--mono);font-size:1.05rem;cursor:pointer;transition:all 0.15s;}
+  .d-calif-fila button:hover{border-color:var(--gold);color:var(--gold);}
+  .d-calif-fila button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#000000;font-weight:700;}
+  .d-calif-fila button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .d-calif-ext{display:flex;justify-content:space-between;text-transform:none;}
+  .d-calif p{margin:10px 0 0;font-size:0.95rem;line-height:1.5;}
+  .d-calif .clear-btn{margin-top:10px;padding:8px 12px;}
   .d-creditos{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:32px;padding-top:16px;border-top:1px solid var(--line);font-family:var(--mono);font-size:0.68rem;color:var(--ink-dim);}
   .d-creditos a{color:var(--ink-dim);}
   .chip:focus-visible,.modo:focus-visible,.d-fav:focus-visible,.toggle-more:focus-visible,.tags-more-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
@@ -709,7 +727,10 @@
         <div class="d-sug d-eje" id="dEje"></div>
         <div class="search-row"><input type="text" id="dInput" placeholder="Escribí una película o serie…" autocomplete="off" aria-label="Agregar una película o serie"></div>
         <div class="d-sug" id="dSug"></div>
-        <div id="dFavs"></div>
+        <div class="d-favs" id="dFavs" hidden>
+          <button class="tags-more-btn" id="dFavsBtn" type="button" aria-expanded="false" aria-controls="dFavsLista"></button>
+          <div class="tag-chips" id="dFavsLista" hidden></div>
+        </div>
       </div>
       <div class="section-block" id="dAcotar" hidden>
         <div class="section-header"><strong>Acotar por temas, personas o año</strong> (opcional):</div>
@@ -1327,6 +1348,7 @@ function renderResults(results, query, showPercentWithoutQuery){
             <p class="title">${escapeHtml(item.title)}</p>
             <div class="meta">
               <span class="meta-line">${item.year ? `<b>${escapeHtml(String(item.year))}</b>` : ""}${item.year && item.type ? " · " : ""}${item.type ? escapeHtml(item.type) : ""}${item.platform ? ` · ${escapeHtml(item.platform)}` : ""}</span>
+              <span class="meta-line d-nota" data-fila="${idFila(item)}" data-suelta="${claveSuelta(item)}">${notaTxt(claveFila(item))}</span>
               ${(item.mainActors.length || item.actors.length) ? `<span class="meta-line">${escapeHtml((item.mainActors.length ? item.mainActors : item.actors).join(", "))}</span>` : ""}
             </div>
           </div>
@@ -1380,6 +1402,7 @@ function openFicha(item){
     <button class="close-btn" id="fichaClose" aria-label="Cerrar">✕</button>
     <h2>${escapeHtml(item.title)}</h2>
     <div class="ficha-sub">${[item.year, item.director].filter(Boolean).map(escapeHtml).join(" · ")}</div>
+    <div id="fichaNota"></div>
     <dl>${visibleHtml}</dl>
     ${collapsed.length ? `
       <button class="toggle-more" id="toggleMore">Mostrar más ▾</button>
@@ -1388,6 +1411,7 @@ function openFicha(item){
     <div class="d-acciones"><button class="toggle-more" id="fichaRel" type="button">Buscar relacionados en TMDB</button></div>
   `;
   document.getElementById("fichaRel").addEventListener("click", () => relacionadosDe(item));
+  calificarFila(item, document.getElementById("fichaNota"));
 
   document.getElementById("overlay").classList.add("open");
   document.getElementById("fichaClose").addEventListener("click", closeFicha);
@@ -1448,6 +1472,7 @@ function loadData(){
       // Si ya había resultados de TMDB en pantalla, se marca cuáles están en la planilla
       relacionados.forEach(r => { r.mia = enPlanilla(r.x); });
       if(relacionados.length) pintarRelacionados();
+      ubicarEnPlanilla();
     },
     error: function(err){
       status.textContent = "Error al cargar la planilla: " + err.message;
@@ -1620,7 +1645,7 @@ function ponerModo(m){
   el("countLabel").hidden = m !== "planilla";
   el("modoTmdb").setAttribute("aria-pressed", String(m === "tmdb"));
   el("modoPlanilla").setAttribute("aria-pressed", String(m === "planilla"));
-  if(m === "planilla") applyTagsLineLimit();
+  if(m === "planilla"){ applyTagsLineLimit(); ubicarEnPlanilla(); }
 }
 el("modoTmdb").onclick = () => ponerModo("tmdb");
 el("modoPlanilla").onclick = () => ponerModo("planilla");
@@ -1637,7 +1662,7 @@ el("dUrlOk").onclick = async () => {
     const j = await (await fetch(u)).json();
     if(!j.ok) throw new Error(j.error);
     tmdbUrl = u; guardar("cinemateca_tmdb_url", u); msg.textContent = "";
-    pintarConexion(); pintarEje();
+    pintarConexion(); pintarEje(); sincronizarNotas(true);
   }catch(e){
     msg.classList.add("err");
     msg.textContent = e instanceof TypeError || e instanceof SyntaxError ? "El script no respondió. Revisá que «Quién tiene acceso» sea «Cualquier usuario»." : e.message;
@@ -1677,22 +1702,25 @@ function pintarEje(){
     const b = document.createElement("button"), q = document.createElement("button"), fila = document.createElement("div");
     b.type = q.type = "button"; fila.className = "d-sug-fila";
     b.className = "d-ver"; b.setAttribute("aria-label", "Ver ficha de " + x.n); b.onclick = () => abrirElegido(x);
-    b.innerHTML = `${poster(x, 92)}<span>${escapeHtml(x.n)}<small>${[x.a, tipoTxt(x)].filter(Boolean).map(escapeHtml).join(" · ")}<span>Ver ficha</span></small></span>`;
+    b.innerHTML = `${poster(x, 92)}<span>${escapeHtml(x.n)}<small>${[x.a, tipoTxt(x)].filter(Boolean).map(escapeHtml).join(" · ")}${notaHtml(claveT(x))}<span>Ver ficha</span></small></span>`;
     q.className = "d-quitar"; q.textContent = "✕"; q.setAttribute("aria-label", "Quitar " + x.n); q.onclick = () => sacarDelEje(x);
     fila.append(b, botonFav(x), q); c.appendChild(fila);
   });
-  const f = el("dFavs"); f.innerHTML = "";
-  if(favoritos.length){
-    f.innerHTML = '<div class="label-sentence">Tus favoritos:</div>';
-    const fila = document.createElement("div"); fila.className = "tag-chips"; fila.style.marginBottom = "14px";
-    favoritos.forEach(x => {
-      const en = eje.find(y => claveT(y) === claveT(x));
-      fila.appendChild(chip("★ " + x.n, !!en, () => en ? sacarDelEje(x) : sumarAlEje(x)));
-    });
-    f.appendChild(fila);
-  }
-  if(!eje.length) avisar(favoritos.length ? "Tocá un favorito o escribí un título para ver qué se relaciona." : "Escribí una película o serie que te guste. Con ☆ la guardás como favorita.");
+  pintarFavs();
 }
+let favsAbiertos = false;   // siempre arrancan colapsados
+function pintarFavs(){
+  const b = el("dFavsBtn"), l = el("dFavsLista");
+  el("dFavs").hidden = !favoritos.length; l.hidden = !favsAbiertos; l.innerHTML = "";
+  b.textContent = `Tus favoritos (${favoritos.length}) ${favsAbiertos ? "▴" : "▾"}`; b.setAttribute("aria-expanded", String(favsAbiertos));
+  favoritos.forEach(x => {
+    const en = eje.find(y => claveT(y) === claveT(x));
+    l.appendChild(chip("★ " + x.n, !!en, () => en ? sacarDelEje(x) : sumarAlEje(x)));
+  });
+  if(!eje.length) avisar(!favoritos.length ? "Escribí una película o serie que te guste. Con ☆ la guardás como favorita."
+    : (favsAbiertos ? "Tocá un favorito" : "Abrí tus favoritos") + " o escribí un título para ver qué se relaciona.");
+}
+el("dFavsBtn").onclick = () => { favsAbiertos = !favsAbiertos; pintarFavs(); };
 function avisar(t, err){ const s = el("dStatus"); s.textContent = t; s.classList.toggle("err", !!err); }
 
 /* ---- Sugerencias al escribir ---- */
@@ -1710,7 +1738,7 @@ async function sugerir(){
     c.innerHTML = r && r.length ? "" : "<p>TMDB no encontró títulos con ese nombre.</p>";
     (r || []).slice(0, 7).forEach(x => {
       const b = document.createElement("button"); b.type = "button";
-      b.innerHTML = `${poster(x, 92)}<span>${escapeHtml(x.n)}<small>${[x.a, tipoTxt(x), x.o !== x.n ? x.o : ""].filter(Boolean).map(escapeHtml).join(" · ")}</small></span>`;
+      b.innerHTML = `${poster(x, 92)}<span>${escapeHtml(x.n)}<small>${[x.a, tipoTxt(x), x.o !== x.n ? x.o : ""].filter(Boolean).map(escapeHtml).join(" · ")}${notaHtml(claveT(x))}</small></span>`;
       b.onclick = () => { c.innerHTML = ""; el("dInput").value = ""; sumarAlEje(x); };
       const fila = document.createElement("div"); fila.className = "d-sug-fila"; fila.append(b, botonFav(x)); c.appendChild(fila);
     });
@@ -1726,20 +1754,140 @@ function enPlanilla(x){
 function campoPlanilla(m, alias){ const k = findKey(m.raw, alias); return k ? String(m.raw[k] || "").trim() : ""; }
 const motivoMio = m => campoPlanilla(m, ["motivo del vinculo", "motivo"]);
 
+async function buscarEnTmdb(m){   // null = ninguno coincide con seguridad
+  const [r] = await tmdb([opBuscar(m.title)]);
+  if(!r) throw new Error("TMDB no respondió. Probá de nuevo.");
+  const serie = /serie/i.test(m.type), anio = parseYear(m.year), nk = normalizeKey(m.title);
+  const puntos = x => (normalizeKey(x.n) === nk || normalizeKey(x.o || "") === nk ? 4 : 0) + (anio && x.a && Math.abs(anio - +x.a) <= 1 ? 3 : 0) + ((x.t === "t") === serie ? 1 : 0);
+  const mejor = r.map(x => [puntos(x), x]).sort((a, b) => b[0] - a[0])[0];
+  return mejor && mejor[0] >= 5 ? mejor[1] : null;
+}
 async function relacionadosDe(m){   // botón de la ficha de la planilla
   closeFicha(); ponerModo("tmdb"); window.scrollTo(0, 0);
   if(!tmdbUrl) return;
   avisar(`Buscando «${m.title}» en TMDB…`);
   try{
-    const [r] = await tmdb([opBuscar(m.title)]);
-    const serie = /serie/i.test(m.type), anio = parseYear(m.year), nk = normalizeKey(m.title);
-    const puntos = x => (normalizeKey(x.n) === nk || normalizeKey(x.o || "") === nk ? 4 : 0) + (anio && x.a && Math.abs(anio - +x.a) <= 1 ? 3 : 0) + ((x.t === "t") === serie ? 1 : 0);
-    const mejor = (r || []).map(x => [puntos(x), x]).sort((a, b) => b[0] - a[0])[0];
-    if(mejor && mejor[0] >= 5){ ponerEje([mejor[1]]); return; }
+    const x = await buscarEnTmdb(m);
+    if(x){ ponerEje([x]); return; }
   }catch(e){ avisar(e.message, true); return; }
   // Sin una coincidencia segura no se adivina: elige la persona
   avisar(`No encontré una coincidencia segura para «${m.title}». Elegila de la lista.`);
   el("dInput").value = m.title; sugerir();
+}
+
+/* ---- Calificaciones: de 1 a 5, donde 5 es Excelente ----
+   Cada una se guarda primero en el dispositivo y después en el Apps Script, que devuelve el promedio de todos.
+   Sin conexión, o con un Apps Script anterior, queda pendiente y se manda sola más adelante. */
+let notas = leer("cinemateca_notas", {});      // {clave: {v: la mía (0 = la quité), s: la que ya tiene el script}}
+let filas = leer("cinemateca_filas", {});      // {fila de la planilla: clave del título en TMDB}
+if(!notas || typeof notas !== "object") notas = {};
+if(!filas || typeof filas !== "object") filas = {};
+let promedios = null;                          // {clave: [suma, cantidad]}; null = todavía no se sabe
+let notasMal = "", notasHora = 0, sincronizando = false;   // notasMal: "viejo" (script sin calificaciones) o "red"
+const guardarNotas = () => guardar("cinemateca_notas", notas);
+const pendientes = () => Object.keys(notas).filter(k => notas[k].v !== notas[k].s);
+const miNota = k => (notas[k] || {v: 0}).v;
+function promedio(k){   // el del script, con la mía al día aunque todavía no se haya mandado
+  if(!promedios) return null;
+  const [s, c] = promedios[k] || [0, 0], m = notas[k] || {v: 0, s: 0}, n = c + (m.v ? 1 : 0) - (m.s ? 1 : 0);
+  return n > 0 ? {p: (s + m.v - m.s) / n, n} : null;
+}
+const coma = n => n.toFixed(1).replace(".", ",");
+function notaTxt(k){
+  const p = promedio(k), m = miNota(k);
+  if(m && (!p || p.n === 1)) return `Tu calificación: ${m} de 5`;
+  return p ? `Calificación: ${coma(p.p)} de 5 (${p.n})${m ? ` · la tuya: ${m}` : ""}` : "";
+}
+const notaHtml = (k, clase = "") => `<span class="d-nota ${clase}" data-nota="${escapeHtml(k)}">${notaTxt(k)}</span>`;
+function refrescarNotas(){
+  document.querySelectorAll("[data-nota]").forEach(e => { e.textContent = notaTxt(e.dataset.nota); });
+  document.querySelectorAll("[data-fila]").forEach(e => { e.textContent = notaTxt(filas[e.dataset.fila] || e.dataset.suelta); });
+  document.querySelectorAll("[data-calif]").forEach(pintarNota);
+}
+function calificar(k, v){
+  notas[k] = {v, s: (notas[k] || {s: 0}).s};
+  guardarNotas(); refrescarNotas(); sincronizarNotas();
+}
+function montarNota(caja, k){
+  caja.className = "d-calif"; caja.dataset.calif = k;
+  caja.innerHTML = `<div class="d-calif-tit">Tu calificación</div>
+    <div class="d-calif-fila" role="group" aria-label="Tu calificación, de 1 a 5">${[1, 2, 3, 4, 5].map(n => `<button type="button" value="${n}" aria-label="${n}${n === 1 ? ", la más baja" : n === 5 ? ", excelente" : ""}">${n}</button>`).join("")}</div>
+    <div class="d-calif-ext" aria-hidden="true"><span>1 = la más baja</span><span>5 = excelente</span></div>
+    <p role="status"></p><button class="clear-btn" type="button">Quitar mi calificación</button>`;
+  caja.querySelectorAll(".d-calif-fila button").forEach(b => { b.onclick = () => calificar(k, +b.value); });
+  caja.querySelector(".clear-btn").onclick = () => { calificar(k, 0); caja.querySelector(".d-calif-fila button").focus(); };
+  pintarNota(caja);
+}
+function pintarNota(caja){
+  const k = caja.dataset.calif, m = miNota(k), p = promedio(k), falta = !!notas[k] && notas[k].v !== notas[k].s;
+  caja.querySelectorAll(".d-calif-fila button").forEach(b => b.setAttribute("aria-pressed", String(+b.value === m)));
+  caja.querySelector(".clear-btn").hidden = !m;
+  const t = [];
+  if(p) t.push(`Promedio: ${coma(p.p)} de 5 (${p.n} ${p.n === 1 ? "calificación" : "calificaciones"}).`);
+  else if(promedios) t.push("Todavía no tiene calificaciones.");
+  else if(!notasMal) t.push("Buscando el promedio…");
+  if(notasMal === "viejo") t.push((m ? "Tu calificación queda en este dispositivo. " : "") + "El promedio va a aparecer cuando se actualice el Apps Script.");
+  else if(notasMal && falta) t.push("Lo que cambiaste queda en este dispositivo y se suma al promedio cuando vuelva la conexión.");
+  else if(notasMal && !promedios) t.push("No se pudo consultar el promedio.");
+  const e = caja.querySelector("p"), txt = t.join(" ");
+  if(e.textContent !== txt) e.textContent = txt;
+}
+const codigoPropio = () => {   // al azar: distingue un dispositivo de otro, sin decir de quién es
+  let c = leer("cinemateca_codigo", "");
+  if(!/^[a-z0-9]{16}$/.test(c)){ c = [...crypto.getRandomValues(new Uint8Array(16))].map(n => (n % 36).toString(36)).join(""); guardar("cinemateca_codigo", c); }
+  return c;
+};
+async function sincronizarNotas(releer){
+  if(!tmdbUrl || sincronizando) return;
+  sincronizando = true;
+  try{
+    if(!promedios || releer){
+      const j = await (await fetch(tmdbUrl + "?cal=1")).json();
+      if(!j.cal){ notasMal = j.ok ? "viejo" : "red"; return; }   // el script anterior contesta, pero sin calificaciones
+      promedios = j.cal;
+    }
+    for(let vuelta = 0; vuelta < 5 && (pendientes().length || (!vuelta && releer && Object.keys(notas).length)); vuelta++){
+      const n = {}; pendientes().forEach(k => { n[k] = notas[k].v; });
+      const j = await (await fetch(tmdbUrl, {method: "POST", body: JSON.stringify({yo: codigoPropio(), n})})).json();
+      if(!j.ok) throw new Error(j.error);
+      promedios = j.cal;
+      new Set([...Object.keys(notas), ...Object.keys(j.yo)]).forEach(k => {   // lo que tiene el script manda sobre qué falta enviar
+        const s = j.yo[k] || 0, v = notas[k] ? notas[k].v : s;
+        if(v || s) notas[k] = {v, s}; else delete notas[k];
+      });
+      guardarNotas();
+    }
+    notasMal = ""; notasHora = Date.now();
+  }catch(e){ notasMal = "red"; }
+  finally{ sincronizando = false; refrescarNotas(); ubicarEnPlanilla(); }
+}
+window.addEventListener("online", () => sincronizarNotas(true));
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && (notasMal || Date.now() - notasHora > 600000)) sincronizarNotas(true); });
+
+/* La planilla no trae el identificador de TMDB: se lo busca al abrir la ficha, así un título tiene la misma calificación en los dos modos.
+   Si TMDB no lo tiene, se califica por su nombre y año. */
+const idFila = m => [normalizeKey(m.title), parseYear(m.year) || "", /serie/i.test(m.type) ? "t" : ""].join("|");
+const claveSuelta = m => { const n = normalizeKey(m.title).replace(/ /g, "-").slice(0, 80); return n ? "x." + n + (parseYear(m.year) ? "-" + parseYear(m.year) : "") : ""; };
+const claveFila = m => filas[idFila(m)] || claveSuelta(m);
+function recordarFila(m, k){ if(filas[idFila(m)] !== k){ filas[idFila(m)] = k; guardar("cinemateca_filas", filas); refrescarNotas(); } }
+async function calificarFila(m, caja){
+  if(!tmdbUrl) return;
+  caja.className = "d-calif";
+  try{
+    if(!filas[idFila(m)]){
+      caja.innerHTML = "<p>Buscando el título para calificarlo…</p>";
+      const x = await buscarEnTmdb(m);
+      if(x) recordarFila(m, claveT(x));
+    }
+    if(!caja.isConnected) return;   // ya se cerró o se abrió otra
+    if(claveFila(m)) montarNota(caja, claveFila(m)); else caja.innerHTML = "";
+  }catch(e){ if(caja.isConnected) caja.innerHTML = "<p>No se pudo consultar TMDB para calificarlo. Cerrá la ficha y volvé a abrirla.</p>"; }
+}
+async function ubicarEnPlanilla(){   // qué filas de la planilla son los títulos ya calificados por alguien
+  if(el("vistaPlanilla").hidden || !allMovies.length || !promedios) return;
+  const ya = new Set(Object.values(filas)), faltan = [...new Set([...Object.keys(promedios), ...Object.keys(notas)])].filter(k => k[0] !== "x" && !ya.has(k)).slice(0, 120);
+  if(!faltan.length) return;
+  try{ (await tmdb(faltan.map(k => "k." + k))).forEach((x, i) => { const m = x && enPlanilla(x); if(m) recordarFila(m, faltan[i]); }); }catch(e){ /* se vuelve a intentar la próxima vez */ }
 }
 
 /* ---- Cálculo del vínculo: todo con reglas, sin IA ---- */
@@ -2470,7 +2618,7 @@ function pintarRelacionados(){
     card.innerHTML = `<div class="card-header">${poster(x, 154)}<div class="card-body">
         <div class="d-insignias"><span class="d-nivel" style="color:${color}">${nv}</span>${x.corto ? '<span class="d-corto">Corto</span>' : ""}${r.mia ? '<span class="d-marca">✓ En tu planilla</span>' : ""}</div>
         <p class="title">${escapeHtml(x.n)}${x.o && x.o !== x.n ? ` <span class="d-orig">${escapeHtml(x.o)}</span>` : ""}</p>
-        <div class="meta"><span class="meta-line">${[x.a, x.corto ? "" : tipoTxt(x), (x.w || []).slice(0, 3).join(", ")].filter(Boolean).map(escapeHtml).join(" · ")}</span></div>
+        <div class="meta"><span class="meta-line">${[x.a, x.corto ? "" : tipoTxt(x), (x.w || []).slice(0, 3).join(", ")].filter(Boolean).map(escapeHtml).join(" · ")}</span>${notaHtml(claveT(x), "meta-line")}</div>
         ${motivosHtml(r)}</div></div>`;
     card.querySelector(".card-header").appendChild(botonFav(x));
     card.onclick = () => abrirRelacionado(r);
@@ -2489,7 +2637,7 @@ function abrirRelacionado(r){
   const mio = r.mia ? motivoMio(r.mia) : "", claves = (x.k || []).filter(k => !TEMAS_FUERA.test(k[1]) && !TEMAS_VAGOS.has(k[1].toLowerCase()));
   el("fichaContent").innerHTML = `<button class="close-btn" id="fichaClose" aria-label="Cerrar">✕</button>
     <h2>${escapeHtml(x.n)}</h2><div class="ficha-sub">${[x.a, x.corto ? "Corto" : tipoTxt(x), r.elegido ? "título elegido" : "vínculo " + NIVELES[r.nivel][0].toLowerCase()].filter(Boolean).map(escapeHtml).join(" · ")}</div>
-    ${r.elegido ? "" : motivosHtml(r)}<dl style="margin-top:16px">${campo("Tu motivo (planilla)", mio)}${campo("Sinopsis", x.s)}${campo("Título original", x.o !== x.n ? x.o : "")}${campo("Temática", [...new Set(claves.filter(enCastellano).map(k => temaEs(k[1])))].join(", "))}${campo("Género", (x.gn || []).map(generoEs).join(", "))}
+    ${r.elegido ? "" : motivosHtml(r)}<div id="fichaNota" style="margin-top:16px"></div><dl>${campo("Tu motivo (planilla)", mio)}${campo("Sinopsis", x.s)}${campo("Título original", x.o !== x.n ? x.o : "")}${campo("Temática", [...new Set(claves.filter(enCastellano).map(k => temaEs(k[1])))].join(", "))}${campo("Género", (x.gn || []).map(generoEs).join(", "))}
     <div id="dGente" style="display:contents"></div>${campo("Tus tags (planilla)", r.mia ? r.mia.tags.join("; ") : "")}${campo("Tags de TMDB", claves.filter(k => !enCastellano(k)).map(k => k[1]).join("; "))}
     ${campo("Incluida en", r.espera || (x.w || []).join(", ") || "Sin datos para Argentina")}${campo("Alquiler o compra", (x.wa || []).join(", "))}${campo("Puntaje TMDB", x.v ? x.p.toFixed(1).replace(".", ",") + " (" + x.v.toLocaleString("es-AR") + " votos)" : "")}</dl>
     <div class="d-acciones"><button class="toggle-more" id="dSumar" type="button">${r.elegido ? "Quitar de la búsqueda" : "Sumar a la búsqueda"}</button>${r.elegido && eje.length < 2 ? "" : '<button class="toggle-more" id="dSolo" type="button">Buscar solo con este</button>'}
@@ -2499,6 +2647,8 @@ function abrirRelacionado(r){
   const ir = f => () => { closeFicha(); window.scrollTo(0, 0); f(); };
   el("dSumar").onclick = ir(() => r.elegido ? sacarDelEje(x) : sumarAlEje(x));
   if(el("dSolo")) el("dSolo").onclick = ir(() => ponerEje([x]));
+  if(r.mia) recordarFila(r.mia, claveT(x));
+  montarNota(el("fichaNota"), claveT(x));
   pintarGente(x, el("dGente"));
 }
 // Los datos del título elegido ya se pidieron para buscar («d»), salvo la duración y las plataformas («k»): se abre con lo que haya y se completa
@@ -2542,6 +2692,7 @@ async function pintarGente(x, caja){
 pintarConexion(); pintarEje();
 // Por defecto se busca en TMDB. Mientras no esté conectado, abre la planilla para no mostrar una pantalla vacía.
 ponerModo(tmdbUrl ? "tmdb" : "planilla");
+sincronizarNotas(true);
 
 loadData();
 </script>

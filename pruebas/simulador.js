@@ -47,14 +47,21 @@ function tmdb(url,h){
   }
   return[404,{}];
 }
-const guardado={},ctx={PropertiesService:{getScriptProperties:()=>({getProperty:()=>process.env.CLAVE||"0123456789abcdef0123456789abcdef"})},
+let props={CLAVE_TMDB:process.env.CLAVE||"0123456789abcdef0123456789abcdef"};
+const guardado={},ctx={PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]??null,getProperties:()=>({...props}),setProperties:o=>{for(const k in o)if(Buffer.byteLength(o[k])>9216)throw new Error("más de 9 KB");Object.assign(props,o);}})},
+ LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){}})},
  CacheService:{getScriptCache:()=>({getAll:k=>Object.fromEntries(k.filter(x=>guardado[x]).map(x=>[x,guardado[x]])),put:(k,v)=>{if(k.length>250)throw 1;guardado[k]=v;}})},
  Utilities:{sleep(){}},ContentService:{MimeType:{JSON:1},createTextOutput:t=>({setMimeType:()=>t})},
  UrlFetchApp:{fetchAll:l=>l.map(x=>{const[c,j]=tmdb(x.url,x.headers);return{getResponseCode:()=>c,getContentText:()=>JSON.stringify(j)};})}};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(raiz,"apps-script/Codigo.gs"),"utf8"),ctx);
-const gas=q=>ctx.doGet({parameter:q===null?{}:{q}});
-module.exports={gas,llamadas:()=>llamadas};
+const gas=q=>ctx.doGet({parameter:q===null?{}:{q}}),notas=()=>ctx.doGet({parameter:{cal:"1"}}),calificar=t=>ctx.doPost({postData:{contents:t}});
+const borrarNotas=()=>{props={CLAVE_TMDB:props.CLAVE_TMDB};};
+module.exports={gas,notas,calificar,borrarNotas,props:()=>props,llamadas:()=>llamadas};
 if(require.main===module)http.createServer((q,r)=>{const u=new URL(q.url,"http://x");
-  if(u.pathname==="/gas"){r.setHeader("content-type","application/json");return r.end(gas(u.searchParams.get("q")));}
+  if(u.pathname==="/gas"){r.setHeader("content-type","application/json");
+    if(u.searchParams.has("borrar")){borrarNotas();return r.end("{}");}
+    if(q.method==="POST"){let t="";q.on("data",x=>t+=x).on("end",()=>r.end(calificar(t)));return;}
+    if(u.searchParams.has("cal"))return r.end(notas());
+    return r.end(gas(u.searchParams.get("q")));}
   r.setHeader("content-type","text/html; charset=utf-8");
   if(/^\/pruebas\/[\w-]+\.html$/.test(u.pathname))return r.end(fs.readFileSync(path.join(raiz,u.pathname)));r.end(fs.readFileSync(path.join(raiz,"index.html"),"utf8").replace(/const TMDB_URL_FIJA = "[^"]*"/,u.pathname==="/fija"?"$&":'const TMDB_URL_FIJA = ""'));}).listen(8765);

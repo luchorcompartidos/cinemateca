@@ -1,6 +1,6 @@
 # Prueba de punta a punta. Necesita Playwright y fuse.min.js / papaparse.min.js en /tmp.
 from playwright.sync_api import sync_playwright as P
-import subprocess,time,os
+import subprocess,time,os,json
 D=os.path.dirname(os.path.abspath(__file__)); srv=subprocess.Popen(['node',D+'/simulador.js']); time.sleep(1)
 GAS='https://script.google.com/macros/s/AKprueba_1-2/exec'
 csv='''Título,Plataforma,Año,Tipo,Tags,Nivel de vínculo,Motivo del vínculo
@@ -16,7 +16,7 @@ try:
   with P() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--no-proxy-server'])
     for w in (360,1200):
-        cx=b.new_context(viewport={'width':w,'height':800}); g=cx.new_page(); er=[]; caido=[False]
+        cx=b.new_context(viewport={'width':w,'height':800}); g=cx.new_page(); er=[]; caido=[False]; viejo=[False]
         g.on('pageerror',lambda e:er.append(str(e)))
         cx.route('**/*',lambda r:r.continue_() if 'localhost' in r.request.url else r.abort())
         cx.route('**/pub?output=csv*',lambda r:r.fulfill(body=csv,content_type='text/csv',headers={'access-control-allow-origin':'*'}))
@@ -24,10 +24,13 @@ try:
         for f in ('fuse.min.js','papaparse.min.js'): cx.route('**/'+f,lambda r,q,f=f:r.fulfill(path='/tmp/'+f,content_type='text/javascript'))
         def gas(r):
             if caido[0]: return r.abort()
-            q=r.request.url.split('?',1); x=cx.request.get('http://localhost:8765/gas'+('?'+q[1] if len(q)>1 else ''))
+            if r.request.method=='POST':   # el Apps Script anterior no recibe calificaciones, y a «cal» contesta con la prueba de conexión
+                if viejo[0]: return r.abort()
+                x=cx.request.post('http://localhost:8765/gas',data=r.request.post_data); return r.fulfill(body=x.body(),content_type='application/json',headers={'access-control-allow-origin':'*'})
+            q=r.request.url.split('?',1); q=q[:1] if viejo[0] and 'cal=' in q[-1] else q; x=cx.request.get('http://localhost:8765/gas'+('?'+q[1] if len(q)>1 else ''))
             r.fulfill(body=x.body(),content_type='application/json',headers={'access-control-allow-origin':'*'})
         cx.route('https://script.google.com/**',gas)
-        g.goto('http://localhost:8765/'); g.wait_for_timeout(700)
+        cx.request.get('http://localhost:8765/gas?borrar'); g.goto('http://localhost:8765/'); g.wait_for_timeout(700)
         ver(g.is_visible('#searchInput') and not g.is_visible('#dInput'),'sin conectar abre en la planilla')
         ver(g.locator('#results .card').count()==3,'planilla carga')
         g.click('#modoTmdb'); ver(g.is_visible('#dConectar'),'pide conectar')
@@ -80,7 +83,7 @@ try:
         l=pone('emily blunt'); ver(sorted(l)==['Drive','Motín en Santa Fe','Sicario'] and g.inner_text('#dPalSel')=='Emily Blunt ✕','busca a alguien que no está en el título elegido '+str(l)); g.click('#dPalLimpiar'); l=pone('kate macer'); ver(l==['Sicario'] and 'kate macer (personaje de emily blunt)' in carta('Sicario'),'personaje de alguien que no está en el título elegido '+str(l)); g.click('#dPalLimpiar'); l=pone('kim wexler'); ver(l==['Better Call Saul'],'y en una serie '+str(l)); g.click('#dPalLimpiar'); l=pone('nadie conocido'); ver(l==[] and 'Ningún título relacionado coincide' in g.inner_text('#dRes'),'avisa si no hay nadie con ese nombre'); g.click('#dPalLimpiar'); ver(tits()==antes,'nada cambió')
         pone('giancarlo esposito'); g.click('#dPalLimpiar'); l=pone('género 35'); ver('Comedia del séptimo' not in l,'lo que sumó una persona no aparece con otra palabra '+str(l)); g.click('#dPalLimpiar')
         # Año de estreno, junto con las palabras
-        anio=lambda:[int(m.split(' ·')[0]) for m in g.locator('#dRes .meta-line').all_inner_texts()]
+        anio=lambda:[int(m.split(' ·')[0]) for m in g.locator('#dRes .meta-line:not(.d-nota)').all_inner_texts()]
         g.fill('#dPalInput','2015'); l=g.locator('#dPalSug .chip').all_inner_texts(); ver([x.split(' (')[0] for x in l]==['estreno 2015','estreno 2010–2019','estreno desde 2015','estreno hasta 2015'],'al escribir un año ofrece el año, la década, desde y hasta'); g.press('#dPalInput','Enter'); fin()
         ver(set(anio())=={2015} and 'estreno 2015' in g.inner_text('#dStatus') and g.inner_text('#dPalSel')=='estreno 2015 ✕','acota por año'); g.screenshot(path=f'/tmp/y{w}.png',full_page=True); g.click('#dPalLimpiar'); ver(tits()==antes,'y al limpiar vuelve todo')
         g.fill('#dPalInput','prisión 2000-2009'); g.press('#dPalInput','Enter'); fin(); ver(sorted(anio())==[2001,2005] and g.locator('#dPalSel .chip').count()==2,'palabra y período: se cumplen los dos'); g.click('#dPalLimpiar')
@@ -89,7 +92,7 @@ try:
         casos={'1999':'1999|','entre 1990 y 1995':'1990–1995|','1990 a 1995':'1990–1995|','1990-95':'1990–1995|','década del 80':'1980–1989|','los 90':'1990–1999|','antes de 1980':'hasta 1979|','después de 2010':'desde 2011|','2010 en adelante':'desde 2010|','drogas en 1999':'1999|drogas','blade 2049':'|blade 2049','años 2000':'|años 2000','desde 1990 hasta 1999':'1990–1999|','los 10 mandamientos':'|los 10 mandamientos','guerra civil':'|guerra civil','1990s':'1990–1999|','año 2001':'2001|','desde el 2000':'desde 2000|'}
         mal={k:v for k,v in ((k,g.evaluate("t=>{const r=leerAnios(t);return r.anios.map(p=>p.txt).join()+'|'+r.resto}",k)) for k in casos) if v!=casos[k]}; ver(not mal,'entiende las formas de escribir años '+str(mal))
         # Favorito desde el inicio: en las sugerencias y en el título elegido
-        e=g.locator('#dEje .d-fav').first; ver(e.get_attribute('aria-pressed')=='false','el título elegido tiene su estrella y no se marca solo'); e.click(); ver('Breaking Bad' in g.inner_text('#dFavs') and g.locator('#dEje .d-fav').first.get_attribute('aria-pressed')=='true' and tits()==antes,'se marca sin volver a buscar'); g.locator('#dEje .d-fav').first.click(); ver('Breaking Bad' not in g.inner_text('#dFavs'),'y se desmarca')
+        e=g.locator('#dEje .d-fav').first; ver(e.get_attribute('aria-pressed')=='false','el título elegido tiene su estrella y no se marca solo'); e.click(); ver(g.inner_text('#dFavsBtn').lower()=='tus favoritos (1) ▾' and g.get_attribute('#dFavsBtn','aria-expanded')=='false' and not g.is_visible('#dFavsLista'),'los favoritos arrancan colapsados, con la cantidad'); g.screenshot(path=f'/tmp/f0{w}.png'); g.click('#dFavsBtn'); g.screenshot(path=f'/tmp/f1{w}.png'); ver('Breaking Bad' in g.inner_text('#dFavs') and g.get_attribute('#dFavsBtn','aria-expanded')=='true' and g.locator('#dEje .d-fav').first.get_attribute('aria-pressed')=='true' and tits()==antes,'se expanden, y se marca sin volver a buscar'); g.locator('#dEje .d-fav').first.click(); ver('Breaking Bad' not in g.inner_text('#dFavs'),'y se desmarca')
         g.fill('#dInput','breaking'); g.wait_for_selector('#dSug .d-fav'); g.screenshot(path=f'/tmp/s{w}.png'); g.locator('#dSug .d-fav').first.click(); ver('Breaking Bad' in g.inner_text('#dFavs') and g.locator('#dSug .d-sug-fila').count()>0 and g.locator('#dEje .d-ver').count()==1,'favorito desde la lista, sin elegirlo'); g.locator('#dSug .d-fav').first.click(); g.fill('#dInput',''); g.wait_for_timeout(500)
         # Ficha del título elegido: la misma que la de un resultado, sin nivel ni motivo
         ficha=lambda:g.inner_text('#fichaContent').lower(); abierta=lambda:g.is_visible('#fichaContent')
@@ -120,6 +123,31 @@ try:
         while g.locator('#dEje .d-quitar').count(): g.locator('#dEje .d-quitar').first.click()
         ver(not g.is_visible('#dAcotar'),'sin título elegido no se acota'); g.fill('#dInput','matrix'); g.wait_for_selector('#dSug button'); g.locator('#dSug button').first.click(); g.wait_for_selector('#dRes .card'); tit=g.locator('#dRes .title').all_inner_texts()
         ver(sum(x.startswith('Obra ') for x in tit)==43 and sum(x.startswith('Otra ') for x in tit)==20,'quedan lugares para otros autores')
+        # Calificaciones: la propia, el promedio de todos, y qué pasa sin conexión o con el Apps Script anterior
+        nota=lambda:g.inner_text('#fichaNota'); quien=lambda c,n:cx.request.post('http://localhost:8765/gas',data=json.dumps({'yo':c*16,'n':n})).json()
+        listo=lambda:g.wait_for_function('!sincronizando&&!pendientes().length'); marcada=lambda:g.locator('#fichaNota [aria-pressed=true]').all_inner_texts()
+        g.locator('#dEje .d-quitar').first.click(); g.fill('#dInput','breaking'); g.wait_for_selector('#dSug button'); g.locator('#dSug button').first.click(); g.wait_for_selector('#dRes .card'); fin()
+        ver('alificación' not in g.inner_text('#vistaTmdb'),'sin calificaciones no se muestra ningún promedio')
+        carta_=lambda:g.locator('#dRes .card',has_text='Pluribus').first
+        carta_().click(); ver('todavía no tiene calificaciones' in nota().lower() and not marcada(),'ficha sin calificar'); g.locator('#fichaNota button',has_text='4').click(); listo()
+        ver(marcada()==['4'] and 'Promedio: 4,0 de 5 (1 calificación).' in nota() and 'Tu calificación: 4 de 5' in carta_().inner_text(),'califica con 4 '+nota().replace('\n',' | ')); g.screenshot(path=f'/tmp/n{w}.png')
+        quien('b',{'t.225171':5,'t.1396':5,'t.2004':2}); r=quien('c',{'t.225171':1,'t.1396':4,'m.1':9,'malo':3}); ver(r['yo']=={'t.225171':1,'t.1396':4} and 'b'*16 not in json.dumps(r),'el script rechaza valores fuera de escala y no muestra de quién es cada una')
+        g.reload(); g.wait_for_timeout(900); ver(not g.is_visible('#dFavsLista') and g.is_visible('#dFavsBtn') and 'Abrí tus favoritos' in g.inner_text('#dStatus'),'al volver a entrar, los favoritos están colapsados')
+        g.fill('#dInput','breaking'); g.wait_for_selector('#dSug button'); ver('Calificación: 4,5 de 5 (2)' in g.inner_text('#dSug'),'promedio en las sugerencias'); g.locator('#dSug button').first.click(); g.wait_for_selector('#dRes .card'); fin()
+        ver('Calificación: 3,3 de 5 (3) · la tuya: 4' in carta_().inner_text() and 'Calificación: 4,5 de 5 (2)' in g.inner_text('#dEje'),'promedio en la tarjeta y en el título elegido'); g.screenshot(path=f'/tmp/m{w}.png')
+        carta_().click(); g.locator('#fichaNota button',has_text='5').click(); ver('3,7 de 5 (3 calificaciones)' in nota(),'cambiarla no suma otra, y el promedio se ve al instante'); listo(); ver('3,7 de 5 (3 calificaciones)' in nota(),'el script da el mismo promedio')
+        g.locator('#fichaNota button',has_text='Quitar').click(); listo(); ver(not marcada() and '3,0 de 5 (2 calificaciones)' in nota() and not g.locator('#fichaNota .clear-btn').is_visible(),'quitarla')
+        caido[0]=True; g.locator('#fichaNota button',has_text='2').click(); g.wait_for_timeout(200); ver(marcada()==['2'] and '2,7 de 5 (3' in nota() and 'cuando vuelva la conexión' in nota(),'sin conexión queda en el dispositivo y avisa'); caido[0]=False; g.evaluate("dispatchEvent(new Event('online'))"); listo(); ver('conexión' not in nota() and quien('d',{})['cal']['t.225171']==[8,3],'y se manda sola al volver'); g.click('#fichaClose')
+        # En la planilla, el mismo título tiene la misma calificación
+        g.click('#modoPlanilla'); g.wait_for_timeout(500); fila=lambda t:g.locator('#results .card',has_text=t).first; ver('Calificación: 2,0 de 5 (1)' in fila('Malcolm').inner_text() and 'alificación' not in fila('Better').inner_text(),'la planilla muestra lo que calificó otra persona en Descubrir')
+        fila('Better').click(); g.wait_for_selector('#fichaNota .d-calif-fila'); g.locator('#fichaNota button',has_text='5').click(); listo(); g.screenshot(path=f'/tmp/q{w}.png'); ver(quien('d',{})['cal'].get('t.60059')==[5,1],'desde la planilla se guarda con el identificador de TMDB'); g.click('#fichaClose'); ver('Tu calificación: 5 de 5' in fila('Better').inner_text(),'y se ve en su tarjeta')
+        fila('Título raro').click(); g.wait_for_selector('#fichaNota .d-calif-fila'); g.locator('#fichaNota button',has_text='1').click(); listo(); ver(quien('d',{})['cal'].get('x.titulo-raro-1950')==[1,1] and 'Tu calificación: 1 de 5' in fila('Título raro').inner_text(),'lo que TMDB no tiene se califica por nombre y año'); g.click('#fichaClose')
+        # Si el script pierde los datos se le vuelven a mandar; con el anterior, quedan en el dispositivo
+        cx.request.get('http://localhost:8765/gas?borrar'); g.reload(); g.wait_for_timeout(900); listo(); ver(quien('d',{})['cal']=={'t.225171':[2,1],'t.60059':[5,1],'x.titulo-raro-1950':[1,1]},'se recuperan las del dispositivo')
+        viejo[0]=True; g.reload(); g.wait_for_timeout(900); g.click('#modoPlanilla'); fila('Malcolm').click(); g.wait_for_selector('#fichaNota .d-calif-fila'); g.locator('#fichaNota button',has_text='3').click(); g.wait_for_timeout(300); ver(marcada()==['3'] and 'se actualice el Apps Script' in nota() and 'Tu calificación: 3 de 5' in fila('Malcolm').inner_text(),'con el Apps Script anterior avisa y la guarda acá '+nota().replace('\n',' | '))
+        viejo[0]=False; g.click('#fichaClose'); g.reload(); g.wait_for_timeout(900); listo(); ver(quien('d',{})['cal'].get('t.2004')==[3,1],'y al actualizarlo se manda sola')
+        g.evaluate("localStorage.removeItem('cinemateca_notas')"); g.reload(); g.wait_for_timeout(500); ver(g.evaluate("Object.keys(localStorage).filter(k=>k=='cinemateca_codigo').length")==1,'conserva el código del dispositivo')
+        g.fill('#dInput','breaking'); g.wait_for_selector('#dSug button'); g.locator('#dSug button').first.click(); g.wait_for_selector('#dRes .card'); fin()
         g.click('#modoPlanilla'); ver(g.locator('#results .card').count()==3,'planilla intacta')
         g.fill('#searchInput','malcolm'); g.wait_for_timeout(200); g.locator('#results .card').first.click(); g.click('#fichaRel'); g.wait_for_timeout(1000); ver('Malcolm' in g.inner_text('#dEje'),'relacionados desde la planilla')
         g.click('#modoPlanilla'); g.fill('#searchInput','raro'); g.wait_for_timeout(200); g.locator('#results .card').first.click(); g.click('#fichaRel'); g.wait_for_timeout(900); ver('coincidencia segura' in g.inner_text('#dStatus'),'no adivina')

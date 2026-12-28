@@ -1,8 +1,9 @@
 /**
- * Cinemateca — intermediario de TMDB (Google Apps Script)
+ * Cinemateca — intermediario de TMDB y calificaciones (Google Apps Script)
  *
  * La clave de TMDB queda guardada en las Propiedades del script: nunca viaja al navegador.
  * Solo deja pasar las consultas de lectura que usa la app (lista cerrada, ver RUTAS).
+ * Las calificaciones también se guardan en las Propiedades, en NOTAS_0, NOTAS_1… (no las edites a mano).
  *
  * Propiedad del script (Configuración del proyecto ⚙️ → Propiedades del script):
  *   CLAVE_TMDB   la «Clave de la API» o el «Token de acceso de lectura» de TMDB (sirve cualquiera de los dos)
@@ -39,6 +40,7 @@ const RUTAS = {
 
 function doGet(e){
   try{
+    if(e && e.parameter && e.parameter.cal) return salida({ok: true, cal: promediar(leerNotas())});
     const clave = String(PropertiesService.getScriptProperties().getProperty("CLAVE_TMDB") || "").trim();
     if(!clave) return salida({ok: false, error: "Falta la propiedad CLAVE_TMDB en el script."});
     const q = String((e && e.parameter && e.parameter.q) || "");
@@ -54,6 +56,53 @@ function doGet(e){
     // El mensaje de UrlFetch puede incluir la dirección con la clave: no se devuelve tal cual
     return salida({ok: false, error: "El intermediario no pudo consultar TMDB."});
   }
+}
+
+/* ---- Calificaciones de 1 a 5 ----
+   Cada dispositivo manda un código propio, al azar. Se devuelve el promedio de todos y las de ese código: nunca las de otro.
+   Una propiedad admite 9 KB y la pantalla del proyecto deja editar hasta 50, por eso va todo junto y en pocos trozos. */
+const NOTA_TITULO = /^([mt]\.\d{1,9}|x\.[a-z0-9-]{1,90})$/;   // id de TMDB, o nombre y año de una fila de la planilla
+const TROZO = 8000, TROZOS = 40;
+
+// {yo: código, n: {"m.680": 5, "t.1396": 0}}   0 = quitar; sin cambios en n, solo devuelve los datos
+function doPost(e){
+  try{
+    const d = JSON.parse(e.postData.contents), yo = String(d.yo || ""), n = d.n || {};
+    if(!/^[a-z0-9]{16}$/.test(yo)) return salida({ok: false, error: "Falta el código del dispositivo."});
+    const cambios = Object.keys(n).filter(k => NOTA_TITULO.test(k) && [0, 1, 2, 3, 4, 5].indexOf(n[k]) >= 0);
+    if(!cambios.length) return respuestaNotas(leerNotas(), yo);
+    const turno = LockService.getScriptLock();
+    turno.waitLock(15000);   // de a uno, para que dos calificaciones a la vez no se pisen
+    try{
+      const todas = leerNotas(), mias = todas[yo] || {};
+      cambios.forEach(k => { if(n[k]) mias[k] = n[k]; else delete mias[k]; });
+      if(Object.keys(mias).length) todas[yo] = mias; else delete todas[yo];
+      guardarNotas(todas);
+      return respuestaNotas(todas, yo);
+    } finally { turno.releaseLock(); }
+  } catch(err){
+    return salida({ok: false, error: "No se pudo guardar la calificación."});
+  }
+}
+function respuestaNotas(todas, yo){ return salida({ok: true, cal: promediar(todas), yo: todas[yo] || {}}); }
+function promediar(todas){   // {título: [suma, cantidad]}
+  const r = {};
+  Object.keys(todas).forEach(p => Object.keys(todas[p]).forEach(k => { const x = r[k] || (r[k] = [0, 0]); x[0] += todas[p][k]; x[1]++; }));
+  return r;
+}
+function leerNotas(){
+  const p = PropertiesService.getScriptProperties().getProperties();
+  if(!p.NOTAS_0) return {};
+  const corte = p.NOTAS_0.indexOf("|");   // empieza con la cantidad de trozos
+  let t = p.NOTAS_0.slice(corte + 1);
+  for(let i = 1; i < +p.NOTAS_0.slice(0, corte); i++) t += p["NOTAS_" + i];
+  return JSON.parse(t);   // si alguien lo editó mal, falla acá y no se pisa nada
+}
+function guardarNotas(todas){
+  const t = JSON.stringify(todas), cant = Math.ceil(t.length / TROZO), p = {};
+  if(cant > TROZOS) throw new Error("No queda lugar para más calificaciones.");
+  for(let i = 0; i < cant; i++) p["NOTAS_" + i] = (i ? "" : cant + "|") + t.slice(i * TROZO, (i + 1) * TROZO);
+  PropertiesService.getScriptProperties().setProperties(p);   // suma o reemplaza estas, no toca CLAVE_TMDB
 }
 
 function resolver(ops, clave){

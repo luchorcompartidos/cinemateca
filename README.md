@@ -6,12 +6,13 @@ App: https://luchorcompartidos.github.io/cinemateca/
 
 - **Descubrir** (por defecto): elegís uno o varios títulos y busca relacionados en TMDB, con el nivel y el motivo del vínculo. El nivel sale de lo que comparten (autoría, saga, temas, elenco), no de la popularidad. Con palabras o temas («drogas», «prisión») se acota a los que coinciden con al menos una; también valen personas y personajes («Vince Gilligan», «Carol Sturka»), y se puede sumar el año de estreno («1990-1999», «desde 2010»). La ficha muestra temática, género, actores y personajes, autores y tags, tanto de los resultados como de los títulos elegidos.
 - **Mi planilla**: el catálogo propio, desde una planilla de Google publicada como CSV.
+- **Calificaciones**: en la ficha de cualquier título, de 1 a 5 (5 = excelente). Se ve el promedio de todos los que lo calificaron. No hay usuarios: cada dispositivo cuenta como una persona.
 
 La versión anterior, solo con planilla, sigue en `luchorcompartidos/NuevaPagina`.
 
 ## Conectar con TMDB
 
-La clave queda en tu cuenta de Google y nunca llega al navegador.
+La clave queda en tu cuenta de Google y nunca llega al navegador. El mismo script guarda las calificaciones, en sus propiedades `NOTAS_0`, `NOTAS_1`… (no hay que crearlas ni editarlas).
 
 1. En [script.google.com](https://script.google.com), **Nuevo proyecto**: borrá lo que trae y pegá [`apps-script/Codigo.gs`](apps-script/Codigo.gs). Guardá.
 2. **Configuración del proyecto ⚙️ → Propiedades del script → Agregar propiedad**: `CLAVE_TMDB`, con tu clave como valor.

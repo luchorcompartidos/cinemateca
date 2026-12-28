@@ -14,21 +14,22 @@
 | URL publicada | https://luchorcompartidos.github.io/cinemateca/ |
 | Tipo | Web HTML (un solo archivo, `index.html`) |
 | Estado | Prototipo (a confirmar por el usuario) |
-| Última versión (Release) | v0.0.10 — 2026-12-27 |
-| Se conecta con | TMDB (con un Apps Script propio que guarda la clave) y Google Sheets (planilla publicada como CSV, solo lectura) |
+| Última versión (Release) | v0.0.11 — 2026-12-27 |
+| Se conecta con | TMDB (con un Apps Script propio que guarda la clave y las calificaciones) y Google Sheets (planilla publicada como CSV, solo lectura) |
 | Dispositivos viejos (Android 5/6) | No aplica (sin APK) |
 | Guías del repo home que aplican | ESTANDAR-VERSIONES.md |
 
 ## 2. Etapa actual
 **Etapa 2 — Descubrir relacionados con TMDB**
 - Objetivo: a partir de favoritos o de cualquier título, encontrar relacionados en internet, con nivel y motivo automáticos. La búsqueda en la planilla se conserva.
-- En curso: niveles calibrados con la planilla; temas, personas, personajes y año para acotar, y ficha con los mismos datos que la planilla, también para el título elegido (v0.0.10). Probado con datos reales; falta la prueba del usuario.
+- En curso: niveles calibrados con la planilla; temas, personas, personajes y año para acotar, y ficha con los mismos datos que la planilla, también para el título elegido (v0.0.10). Calificación de 1 a 5 con promedio entre dispositivos (v0.0.11): programada y probada con el simulador; falta que el usuario actualice el Apps Script para que haya promedio.
 
 ## 3. Pendientes (en orden: el primero es la próxima tarea)
-1. Prueba del usuario (v0.0.10): actualizar el Apps Script (opcional: sin eso, solo se buscan personajes de actores que también están en el título elegido) y usar Descubrir con sus favoritos en el celular, acotar con temas, personas y años y anotar relacionados que sobran, que faltan, con un nivel que no convence o palabras que no reconocen lo que deberían — listo cuando: los niveles y las palabras le resultan razonables con 5 títulos distintos.
-2. Si algo no convence: `ALTO`, `MUY_ALTO`, `AUTOR`, `AUTOR_PLENO`, `PISO_AUTOR` y `LUGARES`; temas ignorados en `TEMAS_VAGOS`, traducciones en `TEMAS_ES`. En las palabras: `SINONIMOS`, `FAMILIAS` y `AMBIGUAS`. Comparar antes y después con `pruebas/calibrar.html`.
-3. Sumar la fila de Cinemateca a la pestaña «Accesos» de Mi Panel.
-4. Ideas sin decidir: botón para copiar un título descubierto como fila de la planilla; usar el nivel de la planilla cuando la fila nombra al título elegido; empezar la búsqueda por una persona, sin elegir un título (el script hoy descarta a las personas en `b`).
+1. Actualizar el Apps Script (lo hace el usuario, pasos en README) y calificar un título desde dos dispositivos — listo cuando: los dos ven el mismo promedio con 2 calificaciones. Si funciona, sumar a `GUIA-TECNICA.md` del repo home cómo guardar datos compartidos sin login en las Propiedades del script.
+2. Prueba del usuario: usar Descubrir con sus favoritos en el celular, acotar con temas, personas y años y anotar relacionados que sobran, que faltan, con un nivel que no convence o palabras que no reconocen lo que deberían — listo cuando: los niveles y las palabras le resultan razonables con 5 títulos distintos.
+3. Si algo no convence: `ALTO`, `MUY_ALTO`, `AUTOR`, `AUTOR_PLENO`, `PISO_AUTOR` y `LUGARES`; temas ignorados en `TEMAS_VAGOS`, traducciones en `TEMAS_ES`. En las palabras: `SINONIMOS`, `FAMILIAS` y `AMBIGUAS`. Comparar antes y después con `pruebas/calibrar.html`.
+4. Sumar la fila de Cinemateca a la pestaña «Accesos» de Mi Panel.
+5. Ideas sin decidir: login opcional (Firebase, proyecto propio) para ver las calificaciones propias en todos los dispositivos, que hoy cuentan por separado; botón para copiar un título descubierto como fila de la planilla; usar el nivel de la planilla cuando la fila nombra al título elegido; empezar la búsqueda por una persona, sin elegir un título (el script hoy descarta a las personas en `b`).
 
 ## 4. Decisiones vigentes
 - 2026-12-27 NuevaPagina queda intacta, como versión vieja solo con planilla (ahí sigue también `index-3.html`).
@@ -46,6 +47,8 @@
 - 2026-12-27 (v0.0.9) La ficha de Descubrir sigue el orden de la ficha de la planilla. «Temática» son los temas de TMDB traducidos; los que no tienen traducción van en «Tags de TMDB». Actores y autores se piden recién al abrir la ficha.
 - 2026-12-27 (v0.0.9) Una persona o un personaje se escribe en el cuadro de las palabras. Si lo escrito es un tema, manda el tema («guerra» no es un apellido). Si la persona está en el título elegido, se suma todo lo que hizo, aunque no comparta nada más; si no está, se buscan los elencos de los relacionados y lo que se suma tiene que compartir algo con el título. No cambia el nivel.
 - 2026-12-27 (v0.0.10) El título elegido se ve como la fila de la que se lo eligió (póster, año y tipo) y al tocarlo abre su ficha; antes tocarlo lo quitaba. Quitar es la ✕ aparte o el botón de la ficha. Su ficha no lleva nivel ni motivo, porque es el punto de partida.
+- 2026-12-27 (v0.0.11) Los favoritos arrancan siempre colapsados, con la cantidad a la vista; no se recuerda si quedaron abiertos.
+- 2026-12-27 (v0.0.11) Calificación de 1 (la más baja) a 5 (Excelente), con números porque la estrella ya es «favorito». Sin login: cada dispositivo cuenta como una persona, con un código al azar. El promedio incluye la propia, se ve en tarjetas, sugerencias, título elegido, planilla y ficha, y no cambia el nivel ni el orden. El script nunca devuelve quién puso cada una.
 
 ## 5. Datos técnicos de esta app
 - Archivos principales: `index.html` (Fuse.js y PapaParse desde cdnjs).
@@ -56,8 +59,9 @@
 - Palabras: `palabraDe()` dice qué abarca lo escrito y `porque()` por qué coincide un título: primero `enGente()` (personas y personajes) y después `porTexto()` (temas, título, sinopsis, planilla, género). Los ids de TMDB para buscarlas se aprenden de los títulos ya consultados (`idsDe`).
 - Personas: `gente()` arma el índice con los `d` y `p` ya consultados. Con el Apps Script anterior, `d` no trae personajes y la ficha los saca de `p`.
 - Ficha: `abrirRelacionado()` arma las dos. `abrirElegido()` abre la del título elegido con lo ya consultado (`d`) y la completa con `k` (duración y plataformas).
+- Calificaciones: `notas` (`cinemateca_notas`, `{clave: {v: la mía, s: la que tiene el script}}`), `promedios` y `sincronizarNotas()`. Script: `?cal=1` devuelve `{clave: [suma, cantidad]}`; `doPost` recibe `{yo: código, n: {clave: 0 a 5}}` (0 = quitar) y guarda todo junto en las Propiedades `NOTAS_0…` (hasta 40 trozos de 8000 caracteres: cada propiedad admite 9 KB y el proyecto deja editar 50). Lo pendiente se manda solo. La clave es la de TMDB (`m.680`); una fila de la planilla la busca al abrir su ficha (`cinemateca_filas`) y, si TMDB no la tiene, usa nombre y año (`x.titulo-1950`).
 - Años: `leerAnios()` separa los períodos (`PERIODOS`) del resto de lo escrito. Se filtra con el año que ya trae cada título; el script no puede buscar por año.
-- Si cambia `apps-script/Codigo.gs`, el usuario tiene que pegarlo e implementar una versión nueva: conviene resolver los cambios en `index.html`. La que informa la duración (para reconocer cortos) está implementada desde el 2026-12-27; la que manda los personajes (`CACHE_VER` «3:») está subida y falta que el usuario la implemente.
+- Si cambia `apps-script/Codigo.gs`, el usuario tiene que pegarlo e implementar una versión nueva: conviene resolver los cambios en `index.html`. La que informa la duración (para reconocer cortos) está implementada desde el 2026-12-27; la que manda los personajes (`CACHE_VER` «3:») y guarda las calificaciones está subida y falta que el usuario la implemente. Mientras tanto, cada calificación queda en su dispositivo y la app lo avisa.
 - Cómo se prueba: `python3 pruebas/app.py` (Playwright; corre el `Codigo.gs` real contra el TMDB inventado de `pruebas/simulador.js`).
 - Cómo se calibra: `pruebas/calibrar.html` (publicada) compara los niveles con la planilla usando TMDB real y sin que la app vea la planilla. Para probar una versión antes de publicarla: copiar `index.html` a `pruebas/proxima.html`, subir con `[skip release]`, abrir `calibrar.html?app=proxima.html` y borrar la copia al publicar. Con `&palabras=drogas,prisión` muestra qué deja y qué suma cada palabra (`drogas|armas` las prueba juntas). Al volver a subirla, `app=proxima.html%3Fv%3D2`: si no, el navegador usa la copia anterior.
 - Releases: según `ESTANDAR-VERSIONES.md` del repo home (`[major]` / `[minor]` / `[patch]` / `[skip release]` en el commit; cambios que no tocan la app van sin release).

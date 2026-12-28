@@ -2,6 +2,7 @@
 
 > Una línea por versión, lo más nuevo arriba. El detalle de cada versión está en las Releases de GitHub.
 
+- v0.0.11 2026-12-27 — Los favoritos arrancan colapsados y se expanden con un toque. Cada título se puede calificar de 1 a 5 desde su ficha, en «Descubrir» y en «Mi planilla», y se ve el promedio de todos los que lo calificaron. El promedio requiere actualizar el Apps Script; hasta entonces, la calificación queda en el dispositivo.
 - v0.0.10 2026-12-27 — En «Descubrir», el título elegido como referencia también abre su ficha, igual que un resultado. Se ve con su póster; la ✕ para quitarlo pasa a ser un botón aparte y también se lo puede quitar desde la ficha.
 - v0.0.9 2026-12-27 — La ficha de «Descubrir» trae los mismos datos que la de la planilla: suma temática, actores con su personaje, creación, dirección y guion, y tags. También se acota por persona o personaje, en el mismo cuadro de los temas y el año: «Bob Odenkirk» con Breaking Bad pasa de 2 a 59 títulos. Buscar cualquier personaje requiere actualizar el Apps Script (opcional).
 - v0.0.8 2026-12-27 — «Descubrir» también se acota por año de estreno, en el mismo cuadro de las palabras (1999, 1990-1999, los 90, desde 2010, antes de 1980), y busca más títulos de esos años. La estrella de favorito está desde el inicio: en la lista al escribir y junto al título elegido.
