@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="app-version" content="v0.0.8">
+<meta name="app-version" content="v0.0.9">
 <title>Cinemateca — Buscador</title>
 <style>
   :root{
@@ -657,6 +657,10 @@
   .d-insignias{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px;}
   .d-motivo{font-size:0.92rem;line-height:1.5;color:var(--ink);margin:6px 0 0;}
   .d-motivo b{color:var(--gold);font-weight:400;}
+  #dGente .field{padding-bottom:10px;}
+  .d-pers{display:block;margin-bottom:6px;}
+  .d-pers:last-child{margin-bottom:0;}
+  .d-pers small{display:block;font-size:0.82em;color:var(--ink-dim);}
   .d-fav{background:transparent;border:0;color:var(--gold);font-size:1.4rem;line-height:1;cursor:pointer;min-width:44px;min-height:44px;padding:0;flex-shrink:0;}
   .d-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
   .d-acciones .toggle-more{margin-top:0;text-decoration:none;}
@@ -706,14 +710,14 @@
         <div id="dFavs"></div>
       </div>
       <div class="section-block" id="dAcotar" hidden>
-        <div class="section-header"><strong>Acotar por palabras, temas o año</strong> (opcional):</div>
+        <div class="section-header"><strong>Acotar por temas, personas o año</strong> (opcional):</div>
         <div class="tags-panel">
           <div class="label-row">
             <div class="label">Al menos una palabra, y además el año</div>
             <button class="clear-btn" id="dPalLimpiar" type="button" hidden>Limpiar selección</button>
           </div>
           <div class="tag-search-wrap">
-            <input type="text" class="tag-search-input" id="dPalInput" maxlength="120" placeholder="Prisión, 1990-1999…" autocomplete="off" enterkeyhint="done" aria-label="Agregar una palabra, un tema o un año de estreno">
+            <input type="text" class="tag-search-input" id="dPalInput" maxlength="120" placeholder="Prisión, Vince Gilligan, 1999…" autocomplete="off" enterkeyhint="done" aria-label="Agregar una palabra, un tema, una persona, un personaje o un año de estreno">
             <button class="tag-search-clear" id="dPalBorrar" type="button" aria-label="Borrar lo escrito" hidden>✕</button>
           </div>
           <div class="tag-suggestions" id="dPalSug"></div>
@@ -1795,7 +1799,7 @@ clubes nocturnos=bar|night club|nightclub|nightlife|pub|strip club|stripper; coc
 Colombia=bogotá, colombia|cali cartel|colombia|medellin cartel|medellin, colombia|medellín cartel|pablo escobar; colonialismo=british empire|colonialism|colonization|conquistador|imperialism; coma=coma
 comedia negra=black comedy|black humor|dark comedy|dark humor; comedia romántica=rom-com|romantic comedy|romcom; comediantes=comedian|sketch comedy|stand up comedy|stand-up comedian|stand-up comedy
 compañeros=buddy cop|partner|partners|partners in crime; competencias=championship|competition|contest|tournament; conflictos laborales=factory worker|labor strike|labor union|strike
-confusión de identidad=body swap|identity swap|mistaken identity; conspiración=conspiracy|conspiracy theory|conspiracy thriller; contrabando=smuggler|smuggling; control mental=brainwashing|hypnosis|mind control
+confusión de identidad=body swap|identity swap|mistaken identity; conciencia colectiva=collective consciousness|hive mind; conspiración=conspiracy|conspiracy theory|conspiracy thriller; contrabando=smuggler|smuggling; control mental=brainwashing|hypnosis|mind control
 Corea del Sur=korea|north korea|seoul, south korea|south korea; corporaciones=corporate conspiracy|corporate corruption|corporate greed|corporation|evil corporation|megacorporation; corrupción=corruption
 corrupción policial=corrupt cop|corrupt police|dirty cop|police corruption; cowboys=american west|cowboy|frontier|gunfight|modern-day western|old west|outlaws|ranch|rancher|spaghetti western|wild west; criaturas=creature
 crimen organizado=organized crime; crimen pasional=crime of passion; crisis de identidad=identity crisis; crisis de la mediana edad=mid-life crisis|middle age|midlife crisis; crisis de pareja=break-up|marital problem|marriage crisis
@@ -1828,7 +1832,7 @@ existencialismo=existential|existential crisis|existential dread|existentialism|
 experimentos con humanos=experiment gone wrong|human experiment|human experimentation|medical experiment|scientific experiment|secret experiment|social experiment; extorsión=blackmail|extortion|ransom
 extraterrestres=alien|alien abduction|alien contact|alien life-form|aliens|extraterrestrial|extraterrestrial life|first contact|ufo; falso documental=fake documentary|mockumentary|pseudo documentary
 fama=celebrity|fame|has been|rise to fame|stardom; familia=family; familia criminal=crime family; familia disfuncional=dysfunctional family; fantasmas=ghost|ghost story|haunting|spirit|spirits|vengeful ghost|vengeful spirit
-FBI=behavioral science|criminal profiler|fbi|fbi agent|profiler; feminismo=feminism; fenómenos paranormales=paranormal|paranormal activity|paranormal investigation|paranormal phenomena|poltergeist|unexplained
+FBI=behavioral science|criminal profiler|fbi|fbi agent|profiler; felicidad=happiness; feminismo=feminism; fenómenos paranormales=paranormal|paranormal activity|paranormal investigation|paranormal phenomena|poltergeist|unexplained
 fiestas=bachelor party|birthday|birthday party|house party|party|partying|prom; Filadelfia=philadelphia|philadelphia, pennsylvania
 fin del mundo=apocalypse|armageddon|doomsday|end of the world|extinction|human extinction|judgment day; finanzas=bank|banker|debt|economics|finance|financial crisis|hedge fund|stock market|stockbroker|tax evasion|wall street
 folclore=folklore|greek mythology|legend|myth|mythical creature|mythology|norse mythology|urban legend; forenses=autopsy|coroner|forensic|forensic science|medical examiner; fotografía=camera|photograph|photographer|photography
@@ -1847,7 +1851,7 @@ infancia=child|child's point of view|childhood|childhood friends|childhood traum
 infidelidad=adultery|affair|cheating|cheating husband|extramarital affair|infidelity|love affair|mistress|unfaithful wife|unfaithfulness; infiltrados=undercover
 informática=computer|computer hacker|computer virus|cyberspace|hacking|programmer|silicon valley|software; Inglaterra=british|england|great britain|united kingdom
 inmigración=exile|illegal immigrant|illegal immigration|immigrant|immigration|migrant|undocumented immigrant; inmortalidad=eternal life|immortal|immortality; insomnio=insomnia|sleep deprivation|sleepwalking
-inteligencia artificial=artificial intelligence|artificial intelligence (a.i.); internet=cyber crime|cybercrime|dark web|influencer|internet|online|social media|social network|website; interrogatorios=interrogation
+inmunidad=immunity; inteligencia artificial=artificial intelligence|artificial intelligence (a.i.); internet=cyber crime|cybercrime|dark web|influencer|internet|online|social media|social network|website; interrogatorios=interrogation
 invasión de hogar=break-in|home invasion|intruder; invasión extraterrestre=alien invasion; investigación=investigation
 investigación policial=crime investigation|crime scene|criminal investigation|police investigation|police procedural; invierno=antarctica|arctic|ice|north pole|winter; invisibilidad=invisibility|invisible man|invisible person
 Irlanda=belfast, northern ireland|dublin, ireland|ira|ireland|irish|northern ireland; irlandeses en Estados Unidos=irish american|irish-american; isla=island|remote island; islam=islam|muslim
@@ -2030,9 +2034,51 @@ function palabraDe(texto){   // qué temas, palabras clave y formas de la sinops
   palabrasVistas.set(n, p);
   return p;
 }
-/* Por qué un título coincide con una palabra: sus temas, y si no el título, la sinopsis, la planilla o el género.
-   null = no coincide; "" = coincide con esa misma palabra y no hay nada que aclarar. */
-function porque(c, p){
+/* ---- Personas y personajes, con lo ya consultado: «d» trae quiénes hicieron un título y «p» todo lo que hizo alguien, con sus personajes.
+   Si el Apps Script es anterior, «d» no manda los personajes y solo se conocen los de quienes ya se consultaron con «p» ---- */
+const FUERA_ELENCO = /\b(self|himself|herself|uncredited|archive)\b/i;
+let fichero = {n: -1};
+function gente(){
+  if(fichero.n === memoria.size) return fichero;
+  const nombres = new Map(), por = new Map(), propios = new Map();   // id → nombre; título → su gente; cómo se escribe cada nombre
+  const poner = (x, id, n, rol, ep, pers) => {
+    const k = claveT(x), m = por.get(k) || por.set(k, new Map()).get(k), g = m.get(id) || m.set(id, {id, n, nk: ` ${normalizeKey(n)} `, roles: new Map(), pers: []}).get(id);
+    g.roles.set(rol, Math.max(g.roles.get(rol) || 0, ep || 0));
+    (pers || "").replace(/\s*\([^)]*\)/g, "").split("/").map(t => t.trim()).filter(Boolean).forEach(t => { if(!g.pers.some(y => y.n === t)) g.pers.push({n: t, nk: ` ${normalizeKey(t)} `}); });
+  };
+  const usar = (letra, f) => memoria.forEach((x, op) => { if(op.startsWith(letra + ".")) f(x, +op.slice(2)); });
+  usar("d", x => {
+    x.crea.forEach(([id, n]) => { nombres.set(id, n); poner(x, id, n, "creación"); });
+    x.equipo.forEach(([id, n, j, ep]) => { nombres.set(id, n); poner(x, id, n, AUTORIA[j], ep); });
+    x.elenco.forEach(([id, n, pj]) => { nombres.set(id, n); poner(x, id, n, "actuación", 0, pj); });   // el personaje, si el Apps Script está actualizado
+  });
+  usar("p", (h, id) => {
+    const n = nombres.get(id); if(!n) return;
+    h.crew.forEach(y => { if(AUTORIA[y.r]) poner(y, id, n, AUTORIA[y.r], y.ep); });
+    h.cast.forEach(y => { if(!FUERA_ELENCO.test(y.r)) poner(y, id, n, "actuación", y.ep, y.r); });
+  });
+  por.forEach(m => m.forEach(g => g.pers.forEach(y => propios.set(y.nk.trim(), y.n))));
+  nombres.forEach(n => propios.set(normalizeKey(n), n));
+  return fichero = {n: memoria.size, nombres, por, propios};
+}
+const genteDe = x => [...(gente().por.get(claveT(x)) || new Map()).values()];
+const seLlama = (y, p) => y.nk.includes(` ${p.n} `);   // nombre y apellido, o uno de los dos
+// En una serie, participar en pocos capítulos se aclara, salvo que la haya creado
+const rolesDe = g => [...g.roles].sort((a, b) => (ROLES.indexOf(a[0]) + 9) % 9 - (ROLES.indexOf(b[0]) + 9) % 9);   // creación, dirección, guion y después lo demás
+const rolesTxt = (t, g) => lista(rolesDe(g).map(([r, ep]) => t === "t" && ep && ep < 6 && !g.roles.has("creación") ? `${r} en ${ep} ${ep === 1 ? "capítulo" : "capítulos"}` : r));
+function enGente(x, p){   // qué hizo ahí esa persona, o quién hace ese personaje; null = ninguna de las dos
+  if(p.temas.size) return null;   // «guerra» es el tema, no un apellido
+  const l = genteDe(x), exacto = y => y.nk.trim() === p.n, g = l.find(exacto) || l.find(y => seLlama(y, p));
+  if(g) return (exacto(g) ? "" : g.n + ", ") + rolesTxt(x.t, g);
+  for(const q of l){ const y = q.pers.find(z => seLlama(z, p)); if(y) return (exacto(y) ? "" : y.n + ", ") + "personaje de " + q.n; }
+  return null;
+}
+const dicho = p => rotulo(p.temas.size ? p.txt : gente().propios.get(p.n) || p.txt);   // los nombres, bien escritos
+
+/* Por qué un título coincide con una palabra: quién lo hizo o qué personaje tiene, sus temas, y si no el título, la sinopsis,
+   la planilla o el género. null = no coincide; "" = coincide con esa misma palabra y no hay nada que aclarar. */
+const porque = (c, p) => enGente(c.x, p) ?? porTexto(c, p);
+function porTexto(c, p){
   const ya = c.pal || (c.pal = new Map());
   if(!ya.has(p.n)){
     const temas = new Set(); let clave = false;
@@ -2087,7 +2133,7 @@ function sumarPeriodo(l, x){
 }
 const enPeriodo = (x, p) => +x.a >= p.de && +x.a <= p.a && !!x.a;
 const enAnios = x => !anios.length || anios.some(p => enPeriodo(x, p));
-const lista = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1];
+const lista = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + (/^h?i(?!e)/i.test(a[a.length - 1]) ? " e " : " y ") + a[a.length - 1];
 
 function personasDe(s){
   const m = new Map();
@@ -2133,7 +2179,9 @@ async function buscarRelacionados(){
       const sg = s.saga && memoria.get("c." + s.saga);
       if(sg) sg.r.forEach(x => { const v = tomar(x, i); if(v) v.saga = sg.n; });
       if(porTema[i]) ["m", "t"].forEach(t => (memoria.get(`t.${t}.${porTema[i]}`) || []).forEach(x => tomar(x, i)));
-      personas[i].slice(0, cupo).forEach(p => {
+      personas[i].slice(0, cupo).forEach(p => sumarPersona(p, i));
+    });
+    function sumarPersona(p, i){
         const h = memoria.get("p." + p.id); if(!h) return;
         const sumar = (x, rol, peso, autor = false, obra = false) => {
           const v = tomar(x, i); if(!v) return;
@@ -2155,11 +2203,10 @@ async function buscarRelacionados(){
             mismo && (x.t === "m" || roles.has("creación") || Math.max(...roles.values()) >= 6));   // haber hecho unos pocos capítulos no convierte la serie en obra suya
         });
         h.cast.forEach(x => {
-          if(/\b(self|himself|herself|uncredited|archive)\b/i.test(x.r) || (x.t === "t" && x.ep < 3) || x.v < 20) return;
+          if(FUERA_ELENCO.test(x.r) || (x.t === "t" && x.ep < 3) || x.v < 20) return;
           sumar(x, "actuación", p.peso >= 2 ? 6 : p.peso * 7);
         });
-      });
-    });
+    }
 
     const puntuar = c => {
       c.v.forEach((v, i) => {
@@ -2180,7 +2227,7 @@ async function buscarRelacionados(){
     };
     const orden = (a, b) => b.pts - a.pts || b.x.v - a.x.v, comparados = new Set();
     // Pide temas y plataformas, vuelve a puntuar y deja los que de verdad se relacionan
-    const comparar = async (elegidos, conPalabra = false) => {
+    const comparar = async (elegidos, conPalabra = false, conPersona = false) => {
       elegidos.forEach(c => comparados.add(claveT(c.x)));
       const det = await tmdb(elegidos.map(c => "k." + claveT(c.x)));
       if(!vigente()) return [];
@@ -2198,8 +2245,9 @@ async function buscarRelacionados(){
       });
       // Un único tema suelto no alcanza para relacionar, salvo que el título ya esté en la planilla. Con palabras, lo decide vale()
       const soloUnTema = c => c.v.every(v => !v.gente.size && !v.saga && !v.af && !v.propio && v.temas.length < 2);
-      elegidos.forEach(c => { puntuar(c); c.firme = !!c.mia || !soloUnTema(c); });
-      return elegidos.filter(c => c.pts >= 10 && (c.firme || conPalabra)).map(c => {
+      elegidos.forEach(c => { puntuar(c); c.firme = !!c.mia || !soloUnTema(c); c.flojo = c.pts < 10; });
+      // Si se pidió a alguien que también está en el título elegido, alcanza con eso
+      return elegidos.filter(c => (!c.flojo || (conPersona && c.v.some(v => v.gente.size))) && (c.firme || conPalabra)).map(c => {
         c.nivel = c.pts >= MUY_ALTO ? 3 : c.pts >= ALTO ? 2 : c.pts >= 17 ? 1 : 0;
         c.motivos = c.v.map((v, i) => ({con: semillas[i].n, txt: motivo(v)})).filter(m => m.txt);
         return c;
@@ -2231,6 +2279,21 @@ async function buscarRelacionados(){
         relacionados = [...relacionados, ...mas].sort(orden);
         return;
       }
+      if(!p.temas.size){   // no es un tema: puede ser una persona o un personaje
+        const suya = s => [...s.crea, ...s.equipo, ...s.elenco].map(g => g[0]), ids = new Set(semillas.flatMap(suya));
+        const delEje = [...gente().por.values()].some(m => [...m.values()].some(g => ids.has(g.id) && (seLlama(g, p) || g.pers.some(y => seLlama(y, p)))));
+        // Si no es nadie del título elegido ni coincide con otra cosa, se mira quiénes hicieron los que ya están en la lista
+        if(!delEje && !idsDe(p) && !relacionados.some(c => porTexto(c, p) !== null)) await tmdb(relacionados.filter(c => !c.mas).map(c => "d." + claveT(c.x)));
+        if(!vigente()) return;
+        const quienes = [...gente().nombres].filter(([, n]) => seLlama({nk: ` ${normalizeKey(n)} `}, p)).sort((a, b) => ids.has(b[0]) - ids.has(a[0])).slice(0, 5);
+        await tmdb(quienes.map(([id]) => "p." + id));
+        if(!vigente()) return;
+        semillas.forEach((s, i) => quienes.forEach(([id, n]) => { if(suya(s).includes(id) && !personas[i].slice(0, cupo).some(y => y.id === id)) sumarPersona({id, n, peso: 1}, i); }));
+        const suyos = await comparar([...cand.values()].filter(c => !comparados.has(claveT(c.x)) && enGente(c.x, p) !== null).map(puntuar).sort(orden).slice(0, LUGARES_PALABRA.nuevos + LUGARES_PALABRA.sobrantes), true, true);
+        if(!vigente()) return;
+        suyos.forEach(c => { c.mas = true; });
+        relacionados = [...relacionados, ...suyos].sort(orden);
+      }
       const ids = idsDe(p), listas = ids ? await tmdb(["t.m." + ids, "t.t." + ids]) : [];
       if(!vigente()) return;
       const con = listas.flatMap(l => l || []).filter(x => !comparados.has(claveT(x)) && tomar(x, 0)).map(x => puntuar(cand.get(claveT(x)))).sort(orden);
@@ -2260,8 +2323,8 @@ async function buscarRelacionados(){
 }
 // Palabras clave de TMDB que corresponden a una palabra, tomadas de los títulos ya consultados: las 10 más repetidas
 function idsDe(p){
-  const n = new Map();
-  memoria.forEach((x, op) => { if(/^[dk]\./.test(op)) x.k.forEach(([id, en]) => {
+  const n = new Map(), vistos = new Set();
+  memoria.forEach((x, op) => { if(/^[dk]\./.test(op) && !vistos.has(claveT(x)) && vistos.add(claveT(x))) x.k.forEach(([id, en]) => {
     if([...temasDeClave(en)].some(t => p.temas.has(t)) || p.claves.has(en.toLowerCase()) || (p.suelta && ` ${normalizeKey(en)}`.includes(" " + p.suelta))) n.set(id, (n.get(id) || 0) + 1);
   }); });
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]).sort((a, b) => a - b).join("-");
@@ -2289,8 +2352,8 @@ el("dOrden").addEventListener("change", pintarRelacionados);
 const coincide = (r, p) => porque(r, p) !== null;
 /* Los que se sumaron al buscar una palabra tienen que relacionarse con el título por algo más que esa palabra. Alcanza con un
    tema, porque la palabra es la segunda coincidencia. Se decide por palabra: agregar otra nunca quita resultados. */
-const vale = (r, p) => coincide(r, p) && (!r.mas || r.firme || (porque(r, p) !== "por el género" && r.v.some(v => v.temas.some(t => !p.temas.has(t)))));
-const acotados = () => relacionados.filter(r => enAnios(r.x) && (palabras.length ? palabras.some(p => vale(r, p)) : !r.mas || (anios.length > 0 && r.firme)));
+const vale = (r, p) => coincide(r, p) && (!r.mas || (r.flojo ? enGente(r.x, p) !== null : r.firme) || (!r.flojo && porque(r, p) !== "por el género" && r.v.some(v => v.temas.some(t => !p.temas.has(t)))));
+const acotados = () => relacionados.filter(r => enAnios(r.x) && (palabras.length ? palabras.some(p => vale(r, p)) : !r.mas || (anios.length > 0 && r.firme && !r.flojo)));
 const cuantos = (t, l) => { const p = palabraDe(t); return l.filter(r => coincide(r, p)).length; };
 function temasFrecuentes(l){   // los que más se repiten, sin los que tienen todos: esos no acotan nada
   const n = new Map();
@@ -2298,8 +2361,9 @@ function temasFrecuentes(l){   // los que más se repiten, sin los que tienen to
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([t]) => [t, cuantos(t, l)]).filter(x => x[1] > 1 && x[1] < l.length)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es")).slice(0, 12);
 }
+const esGente = p => !p.temas.size && gente().propios.has(p.n);
 // Sin temas ni sinopsis en TMDB no se puede saber si un título coincide: se avisa en vez de descartarlo callado
-const sinDatos = r => enAnios(r.x) && !(r.x.k || []).length && !r.x.s && !r.mas && !palabras.some(p => coincide(r, p));
+const sinDatos = r => enAnios(r.x) && !(r.x.k || []).length && !r.x.s && !r.mas && !palabras.some(p => coincide(r, p)) && !palabras.every(esGente);
 const elegida = t => palabras.some(p => p.n === palabraDe(t).n);
 function cambiarPalabras(l, a = anios){
   palabras = l; anios = a; pintarRelacionados();   // lo ya encontrado se acota al instante
@@ -2321,9 +2385,16 @@ function pintarPalabras(){
   el("dPalLimpiar").hidden = !palabras.length && !anios.length;
   const s = el("dPalSel"), f = el("dPalFrec"); s.innerHTML = f.innerHTML = "";
   anios.forEach(p => { const b = chip(`estreno ${p.txt} ✕`, true, () => alternarPeriodo(p)); b.setAttribute("aria-label", "Quitar estreno " + p.txt); s.appendChild(b); });
-  palabras.forEach(p => { const b = chip(rotulo(p.txt) + " ✕", true, () => alternarPalabra(p.txt)); b.setAttribute("aria-label", "Quitar " + p.txt); s.appendChild(b); });
+  palabras.forEach(p => { const b = chip(dicho(p) + " ✕", true, () => alternarPalabra(p.txt)); b.setAttribute("aria-label", "Quitar " + dicho(p)); s.appendChild(b); });
   frecuentes.forEach(([t, n]) => f.appendChild(chip(`${rotulo(t)} (${n})`, elegida(t), () => alternarPalabra(t))));
   el("dPalFrecFila").hidden = !frecuentes.length;
+}
+function sugerirGente(n, base){   // del título elegido y de los resultados, con lo que ya se consultó
+  const l = [], ver = (y, pj, cuenta) => { if(y.nk.includes(" " + n)){ const z = l.find(o => o.n === y.n); z ? z.c += cuenta : l.push({n: y.n, pj, c: cuenta}); } };
+  eje.forEach(x => genteDe(x).forEach(g => ver(g, false, 0)));
+  base.forEach(r => genteDe(r.x).forEach(g => { ver(g, false, 1); g.pers.forEach(y => ver(y, true, 1)); }));
+  l.sort((a, b) => b.c - a.c);
+  return [...l.filter(o => !o.pj).slice(0, 4), ...l.filter(o => o.pj).slice(0, 3)];
 }
 function sugerirPalabras(){
   const c = el("dPalSug"), v = el("dPalInput").value.trim(), n = normalizeKey(v), base = relacionados.filter(r => !r.mas);
@@ -2336,8 +2407,9 @@ function sugerirPalabras(){
   const leido = leerAnios(v), solo = leido.anios.length === 1 && !leido.resto ? leido.anios[0] : null, dec = v.match(/^(?:a[ñn]os\s+)?((?:19|20)\d)0?$/i) || v.match(/^a[ñn]os\s+(\d)0$/i);
   const pers = solo ? [solo, ...(solo.de === solo.a ? [periodo(solo.de - solo.de % 10, solo.de - solo.de % 10 + 9), periodo(solo.de, SIN_TOPE), periodo(0, solo.de)] : [])] : dec ? [decada(dec[1] + "0")] : [];
   pers.forEach(p => c.appendChild(chip(`estreno ${p.txt}` + (base.length ? ` (${base.filter(r => enPeriodo(r.x, p)).length})` : ""), anios.some(y => y.n === p.n), () => { limpiarEntrada(); alternarPeriodo(p); })));
-  if(n.length > 2 && !leido.anios.length && !/^\d+$/.test(n) && !l.some(t => normalizeKey(t) === n)) l.push(v);   // también vale una palabra que no está entre los temas
-  l.forEach(t => c.appendChild(chip(rotulo(palabraDe(t).txt) + (base.length ? ` (${cuantos(t, base)})` : ""), elegida(t), () => { limpiarEntrada(); alternarPalabra(t); })));
+  const quienes = n.length > 2 && !leido.anios.length ? sugerirGente(n, base).filter(o => !palabraDe(o.n).temas.size) : [];
+  if(n.length > 2 && !leido.anios.length && !/^\d+$/.test(n) && ![...l, ...quienes.map(o => o.n)].some(t => normalizeKey(t) === n) && !(quienes.length && !cuantos(v, base))) l.push(v);   // también vale una palabra que no está entre los temas
+  [...l, ...quienes.map(o => o.n)].forEach((t, i) => c.appendChild(chip(dicho(palabraDe(t)) + (i >= l.length && quienes[i - l.length].pj ? ", personaje" : "") + (base.length ? ` (${cuantos(t, base)})` : ""), elegida(t), () => { limpiarEntrada(); alternarPalabra(t); })));
 }
 function limpiarEntrada(){ el("dPalInput").value = ""; sugerirPalabras(); }
 el("dPalInput").addEventListener("input", () => {
@@ -2380,7 +2452,7 @@ function pintarRelacionados(){
   let v = universo.filter(r => (!dPlat.size || (r.x.w || []).some(w => dPlat.has(w))) && (!dTipo.size || dTipo.has(r.x.t)) && !(soloNuevos && r.mia) && !(sinCortos && r.x.corto));
   if(cmp) v = [...v].sort(cmp);
   else if(palabras.length > 1){ const n = r => palabras.filter(p => coincide(r, p)).length; v = [...v].sort((a, b) => b.nivel - a.nivel || n(b) - n(a) || b.pts - a.pts); }   // en cada nivel, primero los que coinciden con más palabras
-  const total = universo.length, que = palabras.length ? ` que ${total === 1 ? "coincide" : "coinciden"} con ${palabras.length > 1 ? "tus palabras" : `«${palabras[0].txt}»`}` : "", cuando = anios.length ? ` (estreno ${anios.map(p => p.txt).join(" o ")})` : "";
+  const total = universo.length, que = palabras.length ? ` que ${total === 1 ? "coincide" : "coinciden"} con ${palabras.length > 1 ? "tus palabras" : `«${dicho(palabras[0])}»`}` : "", cuando = anios.length ? ` (estreno ${anios.map(p => p.txt).join(" o ")})` : "";
   const nd = dudosos.length, aparte = !nd || buscandoMas ? "" : conSinDatos ? ` (${nd} sin datos para saberlo)` : `. ${nd === 1 ? "Otro no tiene" : `Otros ${nd} no tienen`} temas ni sinopsis en TMDB para saberlo`;
   avisar((v.length === total ? "" : `${v.length} de `) + `${total} ${total === 1 ? "título relacionado" : "títulos relacionados"}${que}${cuando}${buscandoMas ? ". Buscando más…" : aparte}`);
   el("dPalVer").hidden = !(palabras.length || anios.length) || !v.length;   // en el celular los resultados quedan más abajo: acá se ve cuántos hay
@@ -2402,15 +2474,16 @@ function pintarRelacionados(){
 }
 const motivosHtml = r => r.motivos.map(m => `<p class="d-motivo"><b>Con ${escapeHtml(m.con)}:</b> ${escapeHtml(m.txt)}.</p>`).join("") + palabrasHtml(r);
 function palabrasHtml(r){
-  const l = palabras.map(p => [p.txt, porque(r, p)]).filter(x => x[1] !== null).map(([t, d]) => t + (d ? ` (${d})` : ""));
+  const l = palabras.map(p => [dicho(p), porque(r, p)]).filter(x => x[1] !== null).map(([t, d]) => t + (d ? ` (${d})` : ""));
   return l.length ? `<p class="d-motivo"><b>Por tus palabras:</b> ${escapeHtml(lista(l))}.</p>` : "";
 }
 function abrirRelacionado(r){
   const x = r.x, campo = (k, v) => v ? `<div class="field"><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>` : "";
-  const mio = r.mia ? motivoMio(r.mia) : "";
+  const mio = r.mia ? motivoMio(r.mia) : "", claves = (x.k || []).filter(k => !TEMAS_FUERA.test(k[1]) && !TEMAS_VAGOS.has(k[1].toLowerCase()));
   el("fichaContent").innerHTML = `<button class="close-btn" id="fichaClose" aria-label="Cerrar">✕</button>
     <h2>${escapeHtml(x.n)}</h2><div class="ficha-sub">${[x.a, x.corto ? "Corto" : tipoTxt(x), "vínculo " + NIVELES[r.nivel][0].toLowerCase()].filter(Boolean).map(escapeHtml).join(" · ")}</div>
-    ${motivosHtml(r)}<dl style="margin-top:16px">${campo("Tu motivo (planilla)", mio)}${campo("Sinopsis", x.s)}${campo("Título original", x.o !== x.n ? x.o : "")}${campo("Género", (x.gn || []).map(generoEs).join(", "))}
+    ${motivosHtml(r)}<dl style="margin-top:16px">${campo("Tu motivo (planilla)", mio)}${campo("Sinopsis", x.s)}${campo("Título original", x.o !== x.n ? x.o : "")}${campo("Temática", [...new Set(claves.filter(enCastellano).map(k => temaEs(k[1])))].join(", "))}${campo("Género", (x.gn || []).map(generoEs).join(", "))}
+    <div id="dGente" style="display:contents"></div>${campo("Tus tags (planilla)", r.mia ? r.mia.tags.join("; ") : "")}${campo("Tags de TMDB", claves.filter(k => !enCastellano(k)).map(k => k[1]).join("; "))}
     ${campo("Incluida en", (x.w || []).join(", ") || "Sin datos para Argentina")}${campo("Alquiler o compra", (x.wa || []).join(", "))}${campo("Puntaje TMDB", x.v ? x.p.toFixed(1).replace(".", ",") + " (" + x.v.toLocaleString("es-AR") + " votos)" : "")}</dl>
     <div class="d-acciones"><button class="toggle-more" id="dSumar" type="button">Sumar a la búsqueda</button><button class="toggle-more" id="dSolo" type="button">Buscar solo con este</button>
     <a class="toggle-more" href="https://www.themoviedb.org/${x.t === "t" ? "tv" : "movie"}/${x.id}" target="_blank" rel="noopener">Ver en TMDB ↗</a></div>`;
@@ -2419,6 +2492,28 @@ function abrirRelacionado(r){
   const ir = f => () => { closeFicha(); window.scrollTo(0, 0); f(); };
   el("dSumar").onclick = ir(() => sumarAlEje(x));
   el("dSolo").onclick = ir(() => ponerEje([x]));
+  pintarGente(x, el("dGente"));
+}
+/* Quiénes la hicieron: se pide recién al abrir la ficha. Con el Apps Script anterior, los personajes salen de la filmografía de cada actor y llegan un momento después */
+async function pintarGente(x, caja){
+  const fila = (k, l) => l.length ? `<div class="field"><dt>${k}</dt><dd>${l.map(([n, d]) => `<span class="d-pers">${escapeHtml(n)}${d ? ` <small>${escapeHtml(d)}</small>` : ""}</span>`).join("")}</dd></div>` : "";
+  const ELENCO = "Actores y personajes";
+  let d = null;
+  const pintar = () => {
+    if(!caja.isConnected) return;   // ya se cerró o se abrió otra
+    const l = genteDe(x), autores = l.filter(g => [...g.roles.keys()].some(k => k !== "actuación")).slice(0, x.t === "t" ? 4 : 6);   // en las series van primero sus creadores y después quienes hicieron más capítulos
+    caja.innerHTML = fila(ELENCO, d.elenco.slice(0, 6).map(([id, n]) => [n, ((l.find(g => g.id === id) || {}).pers || []).map(y => y.n).join(" / ")]))
+      + fila("Creación, dirección y guion", autores.map(g => [g.n, lista(rolesDe(g).map(y => y[0]).filter(k => k !== "actuación"))]));
+  };
+  if(!memoria.has("d." + claveT(x))) caja.innerHTML = fila(ELENCO, [["Buscando…"]]);
+  try{
+    [d] = await tmdb(["d." + claveT(x)]);
+    if(!d) throw new Error();
+    pintar();
+    if(d.elenco.some(a => a[2])) return;
+    await tmdb(d.elenco.slice(0, 6).map(a => "p." + a[0]));   // Apps Script anterior
+    pintar();
+  }catch(e){ if(!d && caja.isConnected) caja.innerHTML = fila(ELENCO, [["No se pudieron traer. Cerrá la ficha y volvé a abrirla."]]); }
 }
 
 pintarConexion(); pintarEje();

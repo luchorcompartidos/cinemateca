@@ -16,7 +16,7 @@ const PAIS = "AR";
 const MAX_CONSULTAS = 24;   // por pedido
 const TANDA = 12;           // consultas simultáneas a TMDB
 const CACHE_SEG = 21600;    // 6 horas
-const CACHE_VER = "2:";     // cambiar cuando cambian los datos que se guardan
+const CACHE_VER = "3:";     // cambiar cuando cambian los datos que se guardan
 
 const TIPO = {m: "movie", t: "tv"};
 const numero = s => /^\d{1,9}$/.test(s);
@@ -127,7 +127,7 @@ function recortar(op, x){
   s.saga = x.belongs_to_collection ? x.belongs_to_collection.id : 0;
   s.crea = (x.created_by || []).map(y => [y.id, y.name]);
   const c = x.credits || x.aggregate_credits || {};
-  s.elenco = (c.cast || []).slice(0, 12).map(y => [y.id, y.name]);
+  s.elenco = (c.cast || []).slice(0, 12).map(y => [y.id, y.name, y.character || ((y.roles || [])[0] || {}).character || ""]);   // con su personaje
   s.equipo = [];
   (c.crew || []).forEach(y => (y.jobs || [{job: y.job, episode_count: 0}]).forEach(j => {
     if(/^(Director|Screenplay|Writer|Novel|Original Story|Story)$/.test(j.job)) s.equipo.push([y.id, y.name, j.job, j.episode_count || 0]);
