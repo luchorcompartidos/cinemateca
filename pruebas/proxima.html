@@ -1799,7 +1799,7 @@ clubes nocturnos=bar|night club|nightclub|nightlife|pub|strip club|stripper; coc
 Colombia=bogotá, colombia|cali cartel|colombia|medellin cartel|medellin, colombia|medellín cartel|pablo escobar; colonialismo=british empire|colonialism|colonization|conquistador|imperialism; coma=coma
 comedia negra=black comedy|black humor|dark comedy|dark humor; comedia romántica=rom-com|romantic comedy|romcom; comediantes=comedian|sketch comedy|stand up comedy|stand-up comedian|stand-up comedy
 compañeros=buddy cop|partner|partners|partners in crime; competencias=championship|competition|contest|tournament; conflictos laborales=factory worker|labor strike|labor union|strike
-confusión de identidad=body swap|identity swap|mistaken identity; conspiración=conspiracy|conspiracy theory|conspiracy thriller; contrabando=smuggler|smuggling; control mental=brainwashing|hypnosis|mind control
+confusión de identidad=body swap|identity swap|mistaken identity; conciencia colectiva=collective consciousness|hive mind; conspiración=conspiracy|conspiracy theory|conspiracy thriller; contrabando=smuggler|smuggling; control mental=brainwashing|hypnosis|mind control
 Corea del Sur=korea|north korea|seoul, south korea|south korea; corporaciones=corporate conspiracy|corporate corruption|corporate greed|corporation|evil corporation|megacorporation; corrupción=corruption
 corrupción policial=corrupt cop|corrupt police|dirty cop|police corruption; cowboys=american west|cowboy|frontier|gunfight|modern-day western|old west|outlaws|ranch|rancher|spaghetti western|wild west; criaturas=creature
 crimen organizado=organized crime; crimen pasional=crime of passion; crisis de identidad=identity crisis; crisis de la mediana edad=mid-life crisis|middle age|midlife crisis; crisis de pareja=break-up|marital problem|marriage crisis
@@ -1832,7 +1832,7 @@ existencialismo=existential|existential crisis|existential dread|existentialism|
 experimentos con humanos=experiment gone wrong|human experiment|human experimentation|medical experiment|scientific experiment|secret experiment|social experiment; extorsión=blackmail|extortion|ransom
 extraterrestres=alien|alien abduction|alien contact|alien life-form|aliens|extraterrestrial|extraterrestrial life|first contact|ufo; falso documental=fake documentary|mockumentary|pseudo documentary
 fama=celebrity|fame|has been|rise to fame|stardom; familia=family; familia criminal=crime family; familia disfuncional=dysfunctional family; fantasmas=ghost|ghost story|haunting|spirit|spirits|vengeful ghost|vengeful spirit
-FBI=behavioral science|criminal profiler|fbi|fbi agent|profiler; feminismo=feminism; fenómenos paranormales=paranormal|paranormal activity|paranormal investigation|paranormal phenomena|poltergeist|unexplained
+FBI=behavioral science|criminal profiler|fbi|fbi agent|profiler; felicidad=happiness; feminismo=feminism; fenómenos paranormales=paranormal|paranormal activity|paranormal investigation|paranormal phenomena|poltergeist|unexplained
 fiestas=bachelor party|birthday|birthday party|house party|party|partying|prom; Filadelfia=philadelphia|philadelphia, pennsylvania
 fin del mundo=apocalypse|armageddon|doomsday|end of the world|extinction|human extinction|judgment day; finanzas=bank|banker|debt|economics|finance|financial crisis|hedge fund|stock market|stockbroker|tax evasion|wall street
 folclore=folklore|greek mythology|legend|myth|mythical creature|mythology|norse mythology|urban legend; forenses=autopsy|coroner|forensic|forensic science|medical examiner; fotografía=camera|photograph|photographer|photography
@@ -1851,7 +1851,7 @@ infancia=child|child's point of view|childhood|childhood friends|childhood traum
 infidelidad=adultery|affair|cheating|cheating husband|extramarital affair|infidelity|love affair|mistress|unfaithful wife|unfaithfulness; infiltrados=undercover
 informática=computer|computer hacker|computer virus|cyberspace|hacking|programmer|silicon valley|software; Inglaterra=british|england|great britain|united kingdom
 inmigración=exile|illegal immigrant|illegal immigration|immigrant|immigration|migrant|undocumented immigrant; inmortalidad=eternal life|immortal|immortality; insomnio=insomnia|sleep deprivation|sleepwalking
-inteligencia artificial=artificial intelligence|artificial intelligence (a.i.); internet=cyber crime|cybercrime|dark web|influencer|internet|online|social media|social network|website; interrogatorios=interrogation
+inmunidad=immunity; inteligencia artificial=artificial intelligence|artificial intelligence (a.i.); internet=cyber crime|cybercrime|dark web|influencer|internet|online|social media|social network|website; interrogatorios=interrogation
 invasión de hogar=break-in|home invasion|intruder; invasión extraterrestre=alien invasion; investigación=investigation
 investigación policial=crime investigation|crime scene|criminal investigation|police investigation|police procedural; invierno=antarctica|arctic|ice|north pole|winter; invisibilidad=invisibility|invisible man|invisible person
 Irlanda=belfast, northern ireland|dublin, ireland|ira|ireland|irish|northern ireland; irlandeses en Estados Unidos=irish american|irish-american; isla=island|remote island; islam=islam|muslim
@@ -2500,7 +2500,7 @@ async function pintarGente(x, caja){
   let d = null;
   const pintar = () => {
     if(!caja.isConnected) return;   // ya se cerró o se abrió otra
-    const l = genteDe(x), autores = l.filter(g => [...g.roles.keys()].some(k => k !== "actuación")).slice(0, 6);
+    const l = genteDe(x), autores = l.filter(g => [...g.roles.keys()].some(k => k !== "actuación")).slice(0, x.t === "t" ? 4 : 6);   // en las series van primero sus creadores y después quienes hicieron más capítulos
     caja.innerHTML = fila(ELENCO, d.elenco.slice(0, 6).map(([id, n]) => [n, ((l.find(g => g.id === id) || {}).pers || []).map(y => y.n).join(" / ")]))
       + fila("Creación, dirección y guion", autores.map(g => [g.n, lista(rolesDe(g).map(y => y[0]).filter(k => k !== "actuación"))]));
   };
